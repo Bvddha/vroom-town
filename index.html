@@ -149,7 +149,7 @@ var STARSVG='<svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12
 var SPARK='<svg viewBox="0 0 24 24"><path d="M12 0l2.4 7.2L22 12l-7.6 2.4L12 24l-2.4-9.6L2 12l7.6-2.4z" fill="currentColor"/></svg>';
 
 var S={stars:0,abc:0,countHi:3,countWins:0,colorLvl:0,colorWins:0,paint:'#e8322b',muted:false,beepTaps:0};
-var KEY='vroomtown-v2',mode='home',gen=0,busy=false,lastSay='',voice=null,AC=null,lastPraise=-1,lastTap=-1,CLIPS=null,sparkT=0;
+var KEY='vroomtown-v2',mode='home',gen=0,busy=false,lastSay=null,voice=null,AC=null,lastPraise=-1,lastTap=-1,CLIPS=null,sparkT=0,welcomed=false;
 var stage=document.getElementById('stage'),layer=document.getElementById('layer');
 function $(id){return document.getElementById(id);}
 function qsa(s){var r=layer.querySelectorAll(s),a=[],i;for(i=0;i<r.length;i++)a.push(r[i]);return a;}
@@ -205,21 +205,24 @@ var sfx={
 function scoreVoice(v){if(!/^en/i.test(v.lang||''))return -1;var s=0,n=(v.name||'').toLowerCase();if(/en[-_]us/i.test(v.lang))s+=3;if(/natural|neural|online|enhanced|premium/.test(n))s+=5;if(/google/.test(n))s+=4;if(/samantha|aria|jenny|ava|allison|zira|female|woman|karen|tessa|moira|serena|nicky/.test(n))s+=3;if(/zarvox|albert|bad|cellos|organ|robot|whisper|trinoids|bells|boing|junior|ralph|fred/.test(n))s-=6;if(v.localService)s+=1;return s;}
 function pickVoice(){if(!('speechSynthesis' in window))return;try{var vs=speechSynthesis.getVoices()||[],best=-2,i;for(i=0;i<vs.length;i++){var sc=scoreVoice(vs[i]);if(sc>best){best=sc;voice=vs[i];}}}catch(e){}}
 if('speechSynthesis' in window){pickVoice();try{speechSynthesis.onvoiceschanged=pickVoice;}catch(e){}}
-function playClip(key){try{var a=new Audio('clips/'+key+'.mp3');a.play();return true;}catch(e){return false;}}
-function say(text,key){
-  lastSay=text;if(S.muted)return;
-  if(CLIPS&&key&&CLIPS[key]){if(playClip(key))return;}
+var audioQ=[],curA=null,taskPrompt=null;
+function stopAudio(){audioQ=[];if(curA){try{curA.pause();curA.src='';}catch(e){}curA=null;}}
+function pumpAudio(){if(curA||!audioQ.length)return;var key=audioQ.shift(),a;try{a=new Audio('clips/'+key+'.mp3');}catch(e){pumpAudio();return;}curA=a;a.onended=function(){curA=null;pumpAudio();};a.onerror=function(){curA=null;pumpAudio();};try{var p=a.play();if(p&&p.catch)p.catch(function(){});}catch(e){curA=null;pumpAudio();}}
+function enqueue(key,flush){if(flush)stopAudio();audioQ.push(key);pumpAudio();}
+function say(text,key,queue){
+  lastSay={t:text,k:key};if(S.muted)return;
+  if(CLIPS&&key&&CLIPS[key]){enqueue(key,!queue);return;}
   if(window.AndroidTTS){try{if(window.AndroidTTS.speak(text))return;}catch(e){}}
   if(!('speechSynthesis' in window))return;
-  try{speechSynthesis.cancel();if(!voice)pickVoice();
-    var u=new SpeechSynthesisUtterance(text);if(voice)u.voice=voice;u.lang=voice?voice.lang:'en-US';
-    u.rate=0.95;u.pitch=1.2+(Math.random()*0.12-0.02);u.volume=1;speechSynthesis.speak(u);
-  }catch(e){}
+  try{if(!queue)speechSynthesis.cancel();if(!voice)pickVoice();var u=new SpeechSynthesisUtterance(text);if(voice)u.voice=voice;u.lang=voice?voice.lang:'en-US';u.rate=0.95;u.pitch=1.2;u.volume=1;speechSynthesis.speak(u);}catch(e){}
 }
-function praise(extra){var i;do{i=rnd(0,PRAISE.length-1);}while(i===lastPraise&&PRAISE.length>1);lastPraise=i;say((extra?extra+' ':'')+PRAISE[i],'praise'+i);}
+function sayTask(text,key){taskPrompt={t:text,k:key};say(text,key);}
+function startSay(intro,hk,ht,tk,tt){if(intro){say(ht,hk);taskPrompt={t:tt,k:tk};say(tt,tk,true);}else sayTask(tt,tk);}
+function praise(){var i;do{i=rnd(0,PRAISE.length-1);}while(i===lastPraise&&PRAISE.length>1);lastPraise=i;say(PRAISE[i],'praise'+i,true);}
+function tapSay(){var i=rnd(0,TAPSAY.length-1);say(TAPSAY[i],'tapsay'+i);}
 
 /* try to load real recorded voice clips if they have been added later */
-function loadClips(){try{if(!/^http/.test(location.protocol))return;fetch('clips/manifest.json').then(function(r){return r.ok?r.json():null;}).then(function(j){if(j&&j.keys){CLIPS={};for(var i=0;i<j.keys.length;i++)CLIPS[j.keys[i]]=1;}}).catch(function(){});}catch(e){}}
+function loadClips(){try{fetch('clips/manifest.json').then(function(r){return r.ok?r.json():null;}).then(function(j){if(j&&j.keys){CLIPS={};for(var i=0;i<j.keys.length;i++)CLIPS[j.keys[i]]=1;}}).catch(function(){});}catch(e){}}
 
 function prompt(pic,txt){return '<div class="prompt" id="prompt"><span class="pic" id="pic">'+pic+'</span><span class="ptx" id="ptx">'+txt+'</span><button class="spk" data-act="again" aria-label="Say it again">'+SPK+'</button></div>';}
 function setPrompt(pic,txt){if($('pic')&&pic!=null)$('pic').innerHTML=pic;if($('ptx')&&txt!=null)$('ptx').textContent=txt;}
@@ -271,45 +274,45 @@ function home(){
 
 /* COUNT */
 var cn=0,counted=0,lastN=0;
-function startCount(){
+function startCount(intro){
   gen++;mode='count';busy=false;counted=0;header('Count the cars');
   var hi=S.countHi,lo=Math.max(1,hi-3),n;do{n=rnd(lo,hi);}while(n===lastN&&hi>1);lastN=cn=n;
   var cars=[],i;for(i=0;i<n;i++)cars.push(COLORS[rnd(0,5)].c);
   layer.innerHTML=prompt(car('#ff8a1f'),'Tap each car to count!')+'<div class="lot" id="lot" data-bh="52">'+cars.map(function(c){return '<button class="spot" aria-label="Car"><span class="badge"></span>'+car(c,'bob')+'</button>';}).join('')+'</div>';
-  fit();say("Let's count the cars! Tap each one.",'count_intro');
+  fit();if(intro)sayTask("Let's count the cars! Tap each car.",'count_how');else sayTask('More cars! Can you count them?','count_go');
 }
 function tapCount(b){
   if(busy)return;
-  if(b.classList.contains('done')){honkCar(b);say(pick(TAPSAY));return;}
+  if(b.classList.contains('done')){honkCar(b);tapSay();return;}
   counted++;b.classList.add('done');b.querySelector('.badge').textContent=counted;sfx.pop(counted);b.classList.remove('bob');anim(b,'hop');
   setPrompt('<b class="num">'+counted+'</b>');say(cap(NUM[counted]),'num'+counted);
   if(counted===cn){busy=true;later(function(){
-    var t=cn===1?'One car!':cap(NUM[cn])+' cars!';setPrompt('<b class="num">'+cn+'</b>',t);say(t+' '+pick(PRAISE),'count'+cn);win();
+    var t=cn===1?'One car!':cap(NUM[cn])+' cars!';setPrompt('<b class="num">'+cn+'</b>',t);say(t,'cars'+cn);praise();win();
     S.countWins++;if(S.countWins%2===0&&S.countHi<10)S.countHi++;save();
     later(function(){driveOff(qsa('.spot'));},950);later(startCount,3400);},800);}
 }
 
 /* COLORS */
 var target=null;
-function startColors(){
+function startColors(intro){
   gen++;mode='colors';busy=false;header('Find the color');
   var pool=COLORS.slice(0,[4,6,10][S.colorLvl]),k=S.colorLvl?4:3,t;
   do{t=pool[rnd(0,pool.length-1)];}while(target&&t.n===target.n);target=t;
   var opts=shuffle([t].concat(shuffle(pool.filter(function(c){return c.n!==t.n;})).slice(0,k-1)));
   layer.innerHTML=prompt('<span class="blob" style="background:'+t.c+'"></span>','Find the '+t.n+' car!')+'<div class="lot" id="lot" data-bh="0">'+opts.map(function(o){return '<button class="spot" data-c="'+o.n+'" aria-label="'+o.n+' car">'+car(o.c,'bob')+'</button>';}).join('')+'</div>';
-  fit();say('Can you find the '+t.n+' car?','findc_'+t.n);
+  fit();startSay(intro,'colors_how','Find the car I ask for. Listen, then tap the right color!','findc_'+t.n,'Can you find the '+t.n+' car?');
 }
 function tapColor(b){
   if(busy)return;var c=b.getAttribute('data-c');
-  if(c===target.n){busy=true;honkCar(b);b.classList.add('cheer');say(cap(c)+'! You found the '+c+' car!','foundc_'+c);win(b);
+  if(c===target.n){busy=true;honkCar(b);b.classList.add('cheer');say(cap(c)+'! You found the '+c+' car!','foundc_'+c);praise();win(b);
     S.colorWins++;if(S.colorWins%5===0&&S.colorLvl<2)S.colorLvl++;save();
     later(function(){driveOff([b]);},700);later(startColors,2800);}
-  else{sfx.boing();anim(b,'wig');say("That one is "+c+". Find the "+target.n+" car!");}
+  else{sfx.boing();anim(b,'wig');say('Oops! Try again.','try_again');if(taskPrompt)say(taskPrompt.t,taskPrompt.k,true);}
 }
 
 /* ABC */
 var letter='';
-function startAbc(){
+function startAbc(intro){
   gen++;mode='abc';busy=false;letter=LET[S.abc];header('ABC road');
   var opts=shuffle([letter].concat(shuffle(LET.filter(function(x){return x!==letter;})).slice(0,2)));
   layer.innerHTML=prompt('<b class="big">'+letter+'</b>','Find the letter '+letter+'!')+
@@ -317,11 +320,11 @@ function startAbc(){
     '<div class="signs" id="signs">'+opts.map(function(o){return '<button class="sign" data-l="'+o+'" aria-label="Letter '+o+'"><span class="face">'+o+'</span><span class="post"></span></button>';}).join('')+'</div>'+
     '<div class="mcar" id="mcar">'+car(S.paint,'bob')+'</div>';
   fit();var st=$('strip'),ch=st.children[S.abc];st.scrollLeft=ch.offsetLeft-st.clientWidth/2;
-  say('Find the letter '+letter+'!','findl_'+letter);
+  startSay(intro,'abc_how','Find the letter on the sign! Listen, then tap it.','findl_'+letter,'Find the letter '+letter+'!');
 }
 function tapSign(b){
   if(busy)return;var l=b.getAttribute('data-l');
-  if(l!==letter){sfx.boing();anim(b,'wig');say("That is "+l+". Find the letter "+letter+"!");return;}
+  if(l!==letter){sfx.boing();anim(b,'wig');say('Oops! Try again.','try_again');if(taskPrompt)say(taskPrompt.t,taskPrompt.k,true);return;}
   busy=true;b.classList.add('ok');anim(b,'hop');
   var m=$('mcar'),sr=b.getBoundingClientRect(),mr=m.getBoundingClientRect(),dx=Math.round(sr.left+sr.width/2-(mr.left+mr.width/2));
   m.classList.remove('bob');m.style.transform='translateX('+dx+'px)';sfx.vroom();
@@ -329,21 +332,21 @@ function tapSign(b){
   setPrompt('<b class="big">'+l+'</b>',shown);
   later(function(){
     sfx.honk();win(b);
-    say((l==='X'?'Letter X! Fox has an X.':'Letter '+l+'! '+cap(WORD[l])+' starts with '+l+'.')+' '+pick(PRAISE),'letterl_'+l);
+    say((l==='X'?'Letter X! Fox has an X.':'Letter '+l+'! '+cap(WORD[l])+' starts with '+l+'.'),'letterl_'+l);praise();
     S.abc++;
-    if(S.abc>=26){S.abc=0;save();later(function(){setPrompt('<b class="big">A-Z</b>','You did the whole alphabet!');say('Hooray! You did the whole alphabet! You are amazing!');burst($('prompt'),null,70);sfx.yay();},2200);later(startAbc,6200);}
+    if(S.abc>=26){S.abc=0;save();later(function(){setPrompt('<b class="big">A-Z</b>','You did the whole alphabet!');say('Hooray! You did the whole alphabet! You are amazing!','abc_done');burst($('prompt'),null,70);sfx.yay();},2200);later(startAbc,6200);}
     else{save();later(startAbc,3500);}
   },1150);
 }
 
 /* PAINT */
-function startPaint(){
+function startPaint(intro){
   gen++;mode='paint';busy=false;header('Paint shop');
   var cur=COLORS.filter(function(c){return c.c===S.paint;})[0]||COLORS[0];
   layer.innerHTML=prompt('<span class="blob" style="background:'+cur.c+'" id="pb"></span>','Pick a paint!')+
     '<div class="pots" id="pots">'+COLORS.map(function(c){return '<button class="pot'+(c.c===S.paint?' on':'')+'" data-p="'+c.n+'" style="background:'+c.c+'" aria-label="'+c.n+' paint"></button>';}).join('')+'</div>'+
     '<div class="bigw"><button class="bigcar" id="bigcar" data-act="drive" aria-label="Drive the car">'+car(S.paint,'bob')+'</button></div>';
-  fit();say('Pick a color to paint your car! Then tap the car to drive.');
+  fit();sayTask('Pick a color to paint your car! Then tap the car to make it drive.','paint_how');
 }
 function paintIt(b){
   var c=COLORS.filter(function(x){return x.n===b.getAttribute('data-p');})[0];if(!c)return;
@@ -352,7 +355,7 @@ function paintIt(b){
   setPrompt('<span class="blob" style="background:'+c.c+'"></span>','A '+c.n+' car!');sfx.splash();burst(bc,[c.c,'#ffffff'],22);say('A '+c.n+' car!','paintc_'+c.n);
 }
 function driveBig(b){
-  if(busy)return;busy=true;sfx.vroom();say(pick(TAPSAY));b.classList.remove('hop','bob');b.classList.add('go');
+  if(busy)return;busy=true;sfx.vroom();tapSay();b.classList.remove('hop','bob');b.classList.add('go');
   later(function(){b.style.transition='none';b.classList.remove('go');b.style.transform='translateX(-130vw)';void b.offsetWidth;
     b.style.transition='';b.classList.add('go');b.style.transform='translateX(0)';
     later(function(){b.classList.remove('go');b.style.transform='';b.classList.add('bob');busy=false;sfx.honk();},1050);},1300);
@@ -360,16 +363,16 @@ function driveBig(b){
 
 /* BEEP! free play: tap a car, it beeps and drives off, a new one rolls in */
 function beepCarHtml(){return '<button class="fcar" aria-label="Car">'+car(pick(COLORS).c,'bob')+'</button>';}
-function startBeep(){
+function startBeep(intro){
   gen++;mode='beep';busy=false;header('Beep! Beep!');
   layer.innerHTML=prompt(car('#ff8a1f'),'Tap a car to make it go!')+
     '<div class="freelane" id="freelane" style="top:120px;bottom:30%">'+beepCarHtml()+beepCarHtml()+beepCarHtml()+'</div>'+
     '<div class="freelane" style="bottom:7%;top:auto">'+beepCarHtml()+beepCarHtml()+'</div>';
-  fit();say('Tap any car to make it beep and go!');
+  fit();sayTask('Tap any car to make it beep and drive away!','beep_how');
 }
 function tapBeep(b){
   if(b.getAttribute('data-busy'))return;
-  b.setAttribute('data-busy','1');honkCar(b);say(pick(TAPSAY));
+  b.setAttribute('data-busy','1');honkCar(b);tapSay();
   S.beepTaps++;if(S.beepTaps%6===0){win(b);praise();}save();
   later(function(){
     b.classList.remove('hop','lit','bob');b.classList.add('go');
@@ -386,10 +389,10 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('button'):null;ctx();
   if(t){
     var go=t.getAttribute('data-go'),act=t.getAttribute('data-act');
-    if(go)return MODES[go]();
+    if(go){welcomed=true;return MODES[go](true);}
     if(act==='home')return home();
-    if(act==='again')return say(lastSay);
-    if(act==='mute'){S.muted=!S.muted;if(S.muted){try{if(window.AndroidTTS)window.AndroidTTS.stop();if(window.speechSynthesis)speechSynthesis.cancel();}catch(er){}}else{say('Sound on!');}setMute();save();return;}
+    if(act==='again'){if(taskPrompt)say(taskPrompt.t,taskPrompt.k);else if(lastSay)say(lastSay.t,lastSay.k);return;}
+    if(act==='mute'){S.muted=!S.muted;if(S.muted){stopAudio();try{if(window.AndroidTTS)window.AndroidTTS.stop();if(window.speechSynthesis)speechSynthesis.cancel();}catch(er){}}else{say('Sound is on! Let\'s play!','sound_on');}setMute();save();return;}
     if(act==='fs')return fullscreen();
     if(mode==='count'&&t.classList.contains('spot'))return tapCount(t);
     if(mode==='colors'&&t.classList.contains('spot'))return tapColor(t);
@@ -398,7 +401,7 @@ document.addEventListener('click',function(e){
     if(mode==='paint'){if(t.classList.contains('pot'))return paintIt(t);if(act==='drive')return driveBig(t);}
   }
 });
-stage.addEventListener('pointerdown',function(e){sparkAt(e.clientX,e.clientY);},{passive:true});
+stage.addEventListener('pointerdown',function(e){sparkAt(e.clientX,e.clientY);if(!welcomed&&mode==='home'&&!(e.target&&e.target.closest&&e.target.closest('[data-go]'))){welcomed=true;say('Welcome to Vroom Town! Pick a game to play.','welcome');}},{passive:true});
 window.addEventListener('resize',fit);
 function start(d){load(d);$('sc').textContent=S.stars;setMute();loadClips();home();}
 var HOT=window.claude&&window.claude.hot;
