@@ -207,7 +207,7 @@ function pickVoice(){if(!('speechSynthesis' in window))return;try{var vs=speechS
 if('speechSynthesis' in window){pickVoice();try{speechSynthesis.onvoiceschanged=pickVoice;}catch(e){}}
 var audioQ=[],curA=null,taskPrompt=null;
 function stopAudio(){audioQ=[];if(curA){try{curA.pause();curA.src='';}catch(e){}curA=null;}}
-function pumpAudio(){if(curA||!audioQ.length)return;var key=audioQ.shift(),a;try{a=new Audio('clips/'+key+'.mp3');}catch(e){pumpAudio();return;}curA=a;a.onended=function(){curA=null;pumpAudio();};a.onerror=function(){curA=null;pumpAudio();};try{var p=a.play();if(p&&p.catch)p.catch(function(){});}catch(e){curA=null;pumpAudio();}}
+function pumpAudio(){if(curA||!audioQ.length)return;var key=audioQ.shift(),a;try{a=new Audio('clips/'+key+'.mp3?v=3');}catch(e){pumpAudio();return;}curA=a;a.onended=function(){curA=null;pumpAudio();};a.onerror=function(){curA=null;pumpAudio();};try{var p=a.play();if(p&&p.catch)p.catch(function(){});}catch(e){curA=null;pumpAudio();}}
 function enqueue(key,flush){if(flush)stopAudio();audioQ.push(key);pumpAudio();}
 function say(text,key,queue){
   lastSay={t:text,k:key};if(S.muted)return;
