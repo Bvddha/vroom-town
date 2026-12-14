@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#55c3ff">
 <title>Vroom Town</title>
 <meta name="claude:search" content="A talking, very interactive learning game for toddlers on a sunny road of friendly cartoon cars with blinking eyes that honk when tapped. Kids count cars, find a spoken color, find A-to-Z letters on road signs, paint a car, and free-play beeping cars. Bright, chunky, touch-first preschool learning game like a kids tablet app.">
 <style>/* Fredoka (SIL Open Font License), built in so the game works offline */
@@ -15,13 +16,18 @@
    TYPE Fredoka 700, rounded fallbacks
    LAYOUT one screen: slim bar, talk bubble, play on the road; tiles wrap, big touch targets */
 :root{color-scheme:light}
-html,body{height:100%;margin:0}
+/* APP SHELL the page never scrolls, bounces or pull-to-refreshes: the game lives in one fixed box
+   that script sizes to the visible screen; only a strip or menu that truly overflows may scroll */
+html{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-body{background:#55c3ff;color:#12305e;font-family:Fredoka,"Arial Rounded MT Bold","Trebuchet MS",sans-serif;font-weight:500;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+body{position:fixed;left:0;top:0;right:0;bottom:0;height:100%;margin:0;background:#55c3ff;color:#12305e;font-family:Fredoka,"Arial Rounded MT Bold","Trebuchet MS",sans-serif;font-weight:500;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+#app,#app *{touch-action:none;-webkit-user-drag:none}
+#app .strip,#app .strip *{touch-action:pan-x}
+#app .home.canscroll,#app .home.canscroll *{touch-action:pan-y}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer}
 button:focus-visible{outline:4px solid #12305e;outline-offset:3px}
-#app{position:relative;height:100%;display:flex;flex-direction:column;background:linear-gradient(#55c3ff,#b4ebff 75%)}
-.bar{position:relative;z-index:6;display:flex;align-items:center;height:60px;flex:none;padding:0 10px}
+#app{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;display:flex;flex-direction:column;background:linear-gradient(#55c3ff,#b4ebff 75%)}
+.bar{position:relative;z-index:6;display:flex;align-items:center;height:64px;flex:none;padding:0 14px}
 .ib{flex:none;width:48px;height:48px;margin-left:8px;border-radius:50%;background:#fff;color:#12305e;box-shadow:0 4px 0 rgba(18,48,94,.25);display:flex;align-items:center;justify-content:center}
 .ib:first-child{margin-left:0}
 .ib svg{width:25px;height:25px}
@@ -42,7 +48,8 @@ button:focus-visible{outline:4px solid #12305e;outline-offset:3px}
 .grass{position:absolute;left:0;right:0;bottom:0;height:45%;background:linear-gradient(#5fd36a,#36ad4b)}
 .road{position:absolute;left:0;right:0;bottom:6%;height:26%;background:#4b505c;border-top:8px solid #ece6d6;border-bottom:8px solid #ece6d6}
 .road:after{content:"";position:absolute;left:0;right:0;top:50%;height:6px;margin-top:-3px;background:repeating-linear-gradient(90deg,#ffd21f 0,#ffd21f 46px,transparent 46px,transparent 88px)}
-.layer{position:absolute;left:0;top:0;right:0;bottom:0}
+/* play area sits a little in from the screen edges, where swipe-back and home gestures live */
+.layer{position:absolute;left:12px;top:0;right:12px;bottom:12px}
 .car{display:block;width:100%;height:auto;overflow:visible}
 .bob{animation:bob 2.4s ease-in-out infinite}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
@@ -54,17 +61,24 @@ button:focus-visible{outline:4px solid #12305e;outline-offset:3px}
 .beam{opacity:0}
 .lit .beam{animation:beam .5s 2}
 @keyframes beam{0%,100%{opacity:0}50%{opacity:1}}
-.home{position:absolute;left:0;right:0;top:0;padding:4px 16px 0;text-align:center;z-index:2}
+.home{position:absolute;left:0;right:0;top:0;bottom:0;padding:4px 4px 10px;text-align:center;z-index:2;overflow:hidden}
+.home.canscroll{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .home h1{margin:0;font-size:48px;font-weight:700;line-height:1.05;letter-spacing:-.01em}
-.sub{margin:3px 0 12px;font-size:17px}
-.tiles{display:flex;flex-wrap:wrap;justify-content:center;max-width:900px;margin:0 auto}
-.tile{width:168px;margin:8px;padding:8px 10px;border:5px solid #fff;border-radius:26px;color:#fff;box-shadow:0 7px 0 rgba(18,48,94,.25);transition:transform .1s}
+.sub{margin:3px 0 10px;font-size:17px}
+.tight .sub{display:none}
+.tight h1{margin-bottom:6px}
+.fsrow{margin:0 0 4px}
+.fsbig{display:inline-flex;align-items:center;height:48px;padding:0 22px 0 16px;border-radius:999px;background:#12305e;color:#fff;font-size:20px;font-weight:700;box-shadow:0 5px 0 rgba(18,48,94,.3)}
+.fsbig svg{width:24px;height:24px;margin-right:8px}
+.fsbig:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(18,48,94,.3)}
+.tiles{display:flex;flex-wrap:wrap;justify-content:center;max-width:100%;margin:0 auto}
+.tile{width:var(--tw,168px);margin:8px;padding:8px 10px;border:5px solid #fff;border-radius:26px;color:#fff;box-shadow:0 7px 0 rgba(18,48,94,.25);transition:transform .1s}
 .tile:active{transform:translateY(5px);box-shadow:0 2px 0 rgba(18,48,94,.25)}
 .tic{position:relative;display:block;padding:14px 6px 0}
 .tb{position:absolute;right:0;top:0;display:flex;align-items:center;padding:2px 9px;border-radius:14px;background:#fff;color:#12305e;font-size:18px;font-weight:700}
 .tb i{display:inline-block;width:13px;height:13px;margin:4px 2px;border-radius:50%}
 .tb svg{width:23px;height:23px}
-.tl{display:block;margin-top:2px;font-size:23px;font-weight:700;text-shadow:0 2px 0 rgba(0,0,0,.2)}
+.tl{display:block;margin-top:2px;font-size:var(--tf,23px);font-weight:700;text-shadow:0 2px 0 rgba(0,0,0,.2)}
 .cruise{position:absolute;left:0;bottom:8%;width:var(--mw,170px);z-index:1;animation:cruise 7s linear infinite}
 @keyframes cruise{from{transform:translateX(-120%)}to{transform:translateX(110vw)}}
 .prompt{position:absolute;left:0;right:0;top:10px;z-index:5;display:flex;align-items:center;width:-webkit-max-content;width:max-content;max-width:calc(100% - 20px);margin:0 auto;padding:8px;border-radius:999px;background:#fff;box-shadow:0 5px 0 rgba(18,48,94,.2)}
@@ -111,8 +125,34 @@ button:focus-visible{outline:4px solid #12305e;outline-offset:3px}
 .spark{position:absolute;z-index:8;width:16px;height:16px;margin:-8px;pointer-events:none;color:#fff;animation:spark .5s ease-out forwards}
 .spark svg{width:100%;height:100%}
 @keyframes spark{from{transform:scale(.3);opacity:1}to{transform:scale(1.4);opacity:0}}
-@media (max-width:640px){.tiles{max-width:380px}.tile{width:150px}.signs{left:2%}.ttl{font-size:17px}.sun{width:58px;height:58px}.home h1{font-size:36px}.ptx{font-size:20px}}
-@media (max-width:760px){.strip{justify-content:flex-start;overflow-x:auto}}
+.note{position:absolute;left:0;right:0;bottom:26px;z-index:30;width:-webkit-max-content;width:max-content;max-width:calc(100% - 48px);margin:0 auto;padding:10px 18px;border-radius:22px;background:#12305e;color:#fff;font-size:17px;font-weight:700;line-height:1.25;text-align:center;opacity:0;-webkit-transform:translateY(12px);transform:translateY(12px);transition:opacity .3s,transform .3s;pointer-events:none}
+.note.on{opacity:1;-webkit-transform:none;transform:none}
+@media (max-width:640px){.signs{left:2%}.ttl{font-size:17px}.sun{width:58px;height:58px}.home h1{font-size:36px}.ptx{font-size:20px}}
+@media (max-width:760px){.strip{justify-content:flex-start;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}}
+/* short screens (phone landscape, tablet with browser bars) and narrow ones (folded phone) */
+.short .bar{height:56px}
+.short .ib,.narrow .ib{width:42px;height:42px;margin-left:6px}
+.short .ib:first-child,.narrow .ib:first-child{margin-left:0}
+.short .ib svg,.narrow .ib svg{width:22px;height:22px}
+.short .stars,.narrow .stars{height:38px;padding:0 10px 0 6px;font-size:18px}
+.short .stars svg,.narrow .stars svg{width:24px;height:24px}
+.narrow .ttl{margin-left:8px;font-size:16px}
+.short .prompt{top:6px;padding:5px}
+.short .pic{width:46px;height:46px}.short .pic .car{width:40px}
+.short .spk{width:46px;height:46px}
+.short .ptx{font-size:20px;padding:0 10px}
+.short .num{font-size:32px}.short .big{font-size:34px}
+.short .badge{width:38px;height:38px;margin-left:-19px;font-size:21px}
+.short .pot{width:46px;height:46px;margin:4px}
+.short .home h1{font-size:34px}
+.short .sub{font-size:15px;margin:1px 0 6px}
+.short .fsbig{height:40px;font-size:17px;padding:0 18px 0 13px}
+.short .fsbig svg{width:20px;height:20px}
+/* keep clear of notches and rounded corners where the browser reports them */
+@supports (padding:max(0px)){
+  .bar{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right));margin-top:env(safe-area-inset-top)}
+  .layer{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom))}
+}
 @media (prefers-reduced-motion:reduce){.cruise{animation:none;left:8%}.cf,.spark{display:none}.go .wh,.bob,.eye{animation:none}}
 </style>
 </head>
@@ -123,7 +163,7 @@ button:focus-visible{outline:4px solid #12305e;outline-offset:3px}
     <span class="ttl" id="ttl"></span>
     <span class="stars" id="stars" aria-label="Stars earned"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21.1l1.4-7L2 9.3l7-.8z" fill="#ffd21f" stroke="#c98a00" stroke-width="1.5" stroke-linejoin="round"/></svg><b id="sc">0</b></span>
     <button class="ib" id="muteb" data-act="mute" aria-label="Sound on or off"></button>
-    <button class="ib" data-act="fs" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="ib" id="fsb" data-act="fs" aria-label="Full screen" style="display:none"></button>
   </div>
   <div class="stage" id="stage">
     <div class="sun"></div>
@@ -133,6 +173,7 @@ button:focus-visible{outline:4px solid #12305e;outline-offset:3px}
     <div class="road"></div>
     <div class="layer" id="layer"></div>
   </div>
+  <div class="note" id="note" role="status" aria-live="polite"></div>
 </div>
 <script>
 {
@@ -147,6 +188,8 @@ var MUTE='<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="current
 var BRUSH='<svg viewBox="0 0 40 40"><rect x="17" y="3" width="6" height="18" rx="3" fill="#8a5a32"/><rect x="15" y="19" width="10" height="6" fill="#c9ced6"/><path d="M15 25h10v4q0 7-5 9-5-2-5-9z" fill="#e8322b"/></svg>';
 var STARSVG='<svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21.1l1.4-7L2 9.3l7-.8z" fill="#ffd21f" stroke="#c98a00" stroke-width="1.5" stroke-linejoin="round"/></svg>';
 var SPARK='<svg viewBox="0 0 24 24"><path d="M12 0l2.4 7.2L22 12l-7.6 2.4L12 24l-2.4-9.6L2 12l7.6-2.4z" fill="currentColor"/></svg>';
+var FSIN='<svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+var FSOUT='<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M15 20v-5h5M9 20v-5H4" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 var S={stars:0,abc:0,countHi:3,countWins:0,colorLvl:0,colorWins:0,paint:'#e8322b',muted:false,beepTaps:0};
 var KEY='vroomtown-v2',mode='home',gen=0,busy=false,lastSay=null,voice=null,AC=null,lastPraise=-1,lastTap=-1,CLIPS=null,sparkT=0,welcomed=false;
@@ -237,27 +280,77 @@ function burst(el,colors,n){
     p.style.setProperty('--dx',Math.round(Math.cos(a)*d)+'px');p.style.setProperty('--dy',Math.round(Math.sin(a)*d+60)+'px');p.style.setProperty('--r',rnd(-400,400)+'deg');
     stage.appendChild(p);(function(q){setTimeout(function(){if(q.parentNode)q.parentNode.removeChild(q);},1200);})(p);}
 }
-function sparkAt(cx,cy){
+function sparkAt(cx,cy,trail){
   var now=Date.now();var sr=stage.getBoundingClientRect(),p=document.createElement('span');
   p.className='spark';p.style.left=(cx-sr.left)+'px';p.style.top=(cy-sr.top)+'px';p.innerHTML=SPARK;
   stage.appendChild(p);setTimeout(function(){if(p.parentNode)p.parentNode.removeChild(p);},520);
-  if(now-sparkT>90){sparkT=now;sfx.tap();}
+  if(trail){if(now-sparkT>140){sparkT=now;tone(880+rnd(0,8)*55,0,0.07,'sine',0.06);}}
+  else if(now-sparkT>90){sparkT=now;sfx.tap();}
 }
 function win(el){S.stars++;$('sc').textContent=S.stars;anim($('stars'),'bump');sfx.yay();burst(el||$('prompt'));
   var s=$('stars'),fly=document.createElement('span');fly.className='spark';var sr=stage.getBoundingClientRect(),rr=s.getBoundingClientRect();
   save();}
 function driveOff(list){sfx.vroom();list.forEach(function(el,i){setTimeout(function(){el.classList.remove('hop','wig','bob');el.classList.add('go');},i*110);});}
 
-function fit(){
-  var W=stage.clientWidth,H=stage.clientHeight,lot=$('lot');
-  layer.style.setProperty('--mw',Math.round(Math.min(W*0.26,H*0.23/0.62,200))+'px');
-  if(lot){var n=lot.children.length,bh=+lot.getAttribute('data-bh')||0,aw=lot.clientWidth,ah=lot.clientHeight,best=0,c;
-    for(c=1;c<=n;c++){var r=Math.ceil(n/c),w=Math.min(aw/c-16,(ah/r-bh-10)/0.62,200);if(w>best)best=w;}
-    lot.style.setProperty('--cw',Math.max(48,Math.floor(best))+'px');lot.style.setProperty('--bh',bh+'px');}
-  var sg=$('signs');if(sg)sg.style.setProperty('--sf',Math.round(Math.max(56,Math.min(sg.clientWidth/3-28,(sg.clientHeight-10)/1.4,170)))+'px');
-  var pots=$('pots');if(pots){var top=pots.offsetTop+pots.offsetHeight+12,av=H*0.94-top;layer.style.setProperty('--bw',Math.round(Math.max(120,Math.min(W*0.8,av/0.62,460)))+'px');}
-  var fl=$('freelane');if(fl){fl.style.setProperty('--fw',Math.round(Math.max(90,Math.min(W/3.4,H*0.22/0.62,190)))+'px');}
+/* SCREEN FIT size the game box to the area the browser actually shows (bars in or out, any
+   rotation, fullscreen or not), then lay each game out below its talk bubble. Cars keep their
+   shape: only widths are set and heights follow the artwork. Nothing here restarts a game. */
+var app=$('app');
+function hasCls(el,c){return (' '+el.className+' ').indexOf(' '+c+' ')>-1;}
+function setCls(el,c,on){var h=hasCls(el,c);if(on&&!h)el.className=(el.className?el.className+' ':'')+c;else if(!on&&h)el.className=(' '+el.className+' ').replace(' '+c+' ',' ').replace(/^\s+|\s+$/g,'');}
+function viewSize(){
+  var w=window.innerWidth||0,h=window.innerHeight||0,vv=window.visualViewport,de=document.documentElement;
+  if(vv&&vv.width>0&&vv.height>0&&!(vv.scale>1.02)){w=vv.width;h=vv.height;}
+  if(!w||!h){w=de.clientWidth;h=de.clientHeight;}
+  return {w:Math.floor(w),h:Math.floor(h)};
 }
+function sizeApp(){
+  var v=viewSize();
+  if(v.w>60&&v.h>60){app.style.width=v.w+'px';app.style.height=v.h+'px';}else{app.style.width='';app.style.height='';}
+  setCls(app,'short',app.clientHeight<520);setCls(app,'narrow',app.clientWidth<420);
+}
+function homeBest(hm,tl){
+  var n=tl.children.length,aw=hm.clientWidth-8,ah=hm.clientHeight-tl.offsetTop-12,b={w:0,c:n},c,r,w;
+  for(c=n;c>=1;c--){r=Math.ceil(n/c);w=Math.floor(Math.min(aw/c-16,(ah/r-16-44)/0.62,190));if(w>b.w*1.08)b={w:w,c:c};}
+  if(b.w<92){b.w=92;b.c=Math.max(1,Math.min(n,Math.floor(aw/108)));}
+  return b;
+}
+function fitHome(hm){
+  var tl=$('tiles');if(!tl)return;
+  setCls(hm,'tight',false);setCls(hm,'canscroll',false);
+  var b=homeBest(hm,tl);
+  if(b.w<124){setCls(hm,'tight',true);b=homeBest(hm,tl);}
+  tl.style.width=(b.c*(b.w+16))+'px';
+  tl.style.setProperty('--tw',b.w+'px');tl.style.setProperty('--tf',Math.max(16,Math.min(23,Math.round(b.w*0.13)))+'px');
+  /* last resort on a tiny screen: the menu scrolls instead of hiding a game */
+  setCls(hm,'canscroll',hm.scrollHeight>hm.clientHeight+2);
+}
+function fit(){
+  var LW=layer.clientWidth,LH=layer.clientHeight,lot=$('lot'),pr=$('prompt'),pb=pr?pr.offsetTop+pr.offsetHeight:0,short=hasCls(app,'short');
+  if(!LW||!LH)return;
+  layer.style.setProperty('--mw',Math.round(Math.min(LW*0.26,LH*0.23/0.62,200))+'px');
+  var hm=$('home');if(hm)fitHome(hm);
+  if(lot){lot.style.top=(pb+8)+'px';
+    var n=lot.children.length,bh=+lot.getAttribute('data-bh')||0;if(bh&&short)bh=44;
+    var aw=lot.clientWidth-2,ah=lot.clientHeight,best=0,c;
+    for(c=1;c<=n;c++){var r=Math.ceil(n/c),w=Math.min(aw/c-16,(ah/r-bh-10)/0.62,200);if(w>best)best=w;}
+    lot.style.setProperty('--cw',Math.max(44,Math.floor(best))+'px');lot.style.setProperty('--bh',bh+'px');}
+  var st=$('strip'),sg=$('signs');
+  if(st)st.style.top=(pb+5)+'px';
+  if(sg){var top=st?st.offsetTop+st.offsetHeight+8:pb+8,mc=$('mcar');sg.style.top=top+'px';
+    /* wide but short screen: stand the signs on the road beside the car instead of above it */
+    var low=LW>LH*1.6&&LH*0.70-top<170&&mc;
+    sg.style.bottom=low?'4%':'';sg.style.left=low?(mc.offsetLeft+mc.offsetWidth+14)+'px':'';
+    sg.style.setProperty('--sf',Math.round(Math.max(52,Math.min(sg.clientWidth/3-28,(sg.clientHeight-10)/1.4,170)))+'px');}
+  var pots=$('pots');if(pots){pots.style.top=(pb+6)+'px';var av=LH*0.94-(pots.offsetTop+pots.offsetHeight+10);layer.style.setProperty('--bw',Math.round(Math.max(90,Math.min(LW*0.8,av/0.62,460)))+'px');}
+  var fl=$('freelane');if(fl){var ft=pb+10;fl.style.top=ft+'px';
+    layer.style.setProperty('--fw',Math.round(Math.max(60,Math.min(LW/3.4,190,LH*0.22/0.62,(LH*0.70-ft-4)/0.62)))+'px');}
+}
+var fitQ=0;
+function relayout(){fitQ=0;sizeApp();fit();}
+function queueFit(){if(fitQ)return;fitQ=1;if(window.requestAnimationFrame)requestAnimationFrame(relayout);else setTimeout(relayout,16);}
+/* some browsers report the new size a beat after a rotation or a bar slides away, so look again */
+function settle(){queueFit();setTimeout(queueFit,150);setTimeout(queueFit,450);setTimeout(queueFit,1000);}
 
 function home(){
   gen++;mode='home';busy=false;header('');
@@ -266,10 +359,11 @@ function home(){
     {m:'abc',l:'ABC',bg:'#2a64f0',car:'#ffd21f',b:'<b>ABC</b>'},
     {m:'paint',l:'Paint',bg:'#7c45f0',car:'#ff6fb5',b:BRUSH},
     {m:'beep',l:'Beep!',bg:'#09b0a6',car:'#ff8a1f',b:'<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#12305e"/><path d="M16 9q2.5 3 0 6" stroke="#12305e" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>'}];
-  layer.innerHTML='<div class="home"><h1>Vroom Town</h1><p class="sub">Pick a game. Turn the sound on &mdash; the cars talk and beep!</p><div class="tiles">'+
+  layer.innerHTML='<div class="home" id="home" data-scroll="y"><h1>Vroom Town</h1><p class="sub">Pick a game. Turn the sound on &mdash; the cars talk and beep!</p>'+
+    '<div class="fsrow" id="fsrow" style="display:none"><button class="fsbig" data-act="fsplay">'+FSIN+'Play fullscreen</button></div><div class="tiles" id="tiles">'+
     T.map(function(t){return '<button class="tile" data-go="'+t.m+'" style="background:'+t.bg+'"><span class="tic">'+car(t.car,'bob')+'<span class="tb">'+t.b+'</span></span><span class="tl">'+t.l+'</span></button>';}).join('')+
     '</div></div><div class="cruise go">'+car(S.paint)+'</div>';
-  fit();
+  fsUi();fit();
 }
 
 /* COUNT */
@@ -316,7 +410,7 @@ function startAbc(intro){
   gen++;mode='abc';busy=false;letter=LET[S.abc];header('ABC road');
   var opts=shuffle([letter].concat(shuffle(LET.filter(function(x){return x!==letter;})).slice(0,2)));
   layer.innerHTML=prompt('<b class="big">'+letter+'</b>','Find the letter '+letter+'!')+
-    '<div class="strip" id="strip">'+LET.map(function(l,i){return '<span class="chip'+(i<S.abc?' d':i===S.abc?' n':'')+'">'+l+'</span>';}).join('')+'</div>'+
+    '<div class="strip" id="strip" data-scroll="x">'+LET.map(function(l,i){return '<span class="chip'+(i<S.abc?' d':i===S.abc?' n':'')+'">'+l+'</span>';}).join('')+'</div>'+
     '<div class="signs" id="signs">'+opts.map(function(o){return '<button class="sign" data-l="'+o+'" aria-label="Letter '+o+'"><span class="face">'+o+'</span><span class="post"></span></button>';}).join('')+'</div>'+
     '<div class="mcar" id="mcar">'+car(S.paint,'bob')+'</div>';
   fit();var st=$('strip'),ch=st.children[S.abc];st.scrollLeft=ch.offsetLeft-st.clientWidth/2;
@@ -366,7 +460,7 @@ function beepCarHtml(){return '<button class="fcar" aria-label="Car">'+car(pick(
 function startBeep(intro){
   gen++;mode='beep';busy=false;header('Beep! Beep!');
   layer.innerHTML=prompt(car('#ff8a1f'),'Tap a car to make it go!')+
-    '<div class="freelane" id="freelane" style="top:120px;bottom:30%">'+beepCarHtml()+beepCarHtml()+beepCarHtml()+'</div>'+
+    '<div class="freelane" id="freelane" style="top:96px;bottom:30%">'+beepCarHtml()+beepCarHtml()+beepCarHtml()+'</div>'+
     '<div class="freelane" style="bottom:7%;top:auto">'+beepCarHtml()+beepCarHtml()+'</div>';
   fit();sayTask('Tap any car to make it beep and drive away!','beep_how');
 }
@@ -383,17 +477,51 @@ function tapBeep(b){
 
 var MODES={count:startCount,colors:startColors,abc:startAbc,paint:startPaint,beep:startBeep};
 function setMute(){$('muteb').innerHTML=S.muted?MUTE:SPK;}
-function fullscreen(){var d=document,el=d.documentElement;try{if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);}else{var r=el.requestFullscreen||el.webkitRequestFullscreen;if(r){var p=r.call(el);if(p&&p.catch)p.catch(function(){});}}}catch(e){}}
+/* FULLSCREEN asked for only from a tap, only where the browser offers it. If it is missing, refused
+   or left (Back, swipe), the game carries on exactly where it was; only the layout is refitted. */
+var DOC=document,ROOT=DOC.documentElement;
+function pickFn(o,names){for(var i=0;i<names.length;i++)if(typeof o[names[i]]==='function')return names[i];return null;}
+var FS_REQ=pickFn(ROOT,['requestFullscreen','webkitRequestFullscreen','webkitRequestFullScreen','mozRequestFullScreen','msRequestFullscreen']);
+var FS_EXIT=pickFn(DOC,['exitFullscreen','webkitExitFullscreen','webkitCancelFullScreen','mozCancelFullScreen','msExitFullscreen']);
+var fsTry=0,fsWaiting=false,fsFailed=false,noteT=0;
+function fsEl(){return DOC.fullscreenElement||DOC.webkitFullscreenElement||DOC.webkitCurrentFullScreenElement||DOC.mozFullScreenElement||DOC.msFullscreenElement||null;}
+function fsEnabled(){if(!FS_REQ)return false;var f=['fullscreenEnabled','webkitFullscreenEnabled','mozFullScreenEnabled','msFullscreenEnabled'],i;for(i=0;i<f.length;i++)if(typeof DOC[f[i]]==='boolean')return DOC[f[i]];return true;}
+function fsUi(){
+  var on=!!fsEl(),ok=fsEnabled(),b=$('fsb'),row=$('fsrow');
+  if(b){b.style.display=ok||on?'':'none';b.innerHTML=on?FSOUT:FSIN;b.setAttribute('aria-label',on?'Leave full screen':'Full screen');}
+  if(row)row.style.display=ok&&!on&&!fsFailed?'':'none';
+}
+function note(msg){var n=$('note');if(!n)return;clearTimeout(noteT);if(!msg){n.className='note';return;}n.textContent=msg;n.className='note on';noteT=setTimeout(function(){n.className='note';},4500);}
+function fsNo(){fsWaiting=false;if(fsEl())return;fsFailed=true;fsUi();queueFit();note('Fullscreen isn’t available here, so we’ll keep playing in this window.');}
+function enterFs(){
+  if(fsEl())return;
+  if(!fsEnabled()){fsNo();return;}
+  var p,id=++fsTry;fsWaiting=true;
+  try{p=FS_REQ==='requestFullscreen'?ROOT.requestFullscreen({navigationUI:'hide'}):ROOT[FS_REQ]();}
+  catch(e){try{p=ROOT[FS_REQ]();}catch(e2){fsNo();return;}}
+  if(p&&typeof p.then==='function')p.then(null,function(){if(id===fsTry&&fsWaiting)fsNo();});
+  /* a browser that neither switches nor says no within a few seconds counts as no */
+  setTimeout(function(){if(id===fsTry&&fsWaiting){fsWaiting=false;if(!fsEl())fsNo();}},3000);
+}
+function exitFs(){if(!FS_EXIT)return;try{var p=DOC[FS_EXIT]();if(p&&typeof p.then==='function')p.then(null,function(){});}catch(e){}}
+function fsChanged(){fsWaiting=false;if(fsEl()){fsFailed=false;note('');}fsUi();settle();}
+function fsError(){if(fsWaiting)fsNo();}
+['fullscreenchange','webkitfullscreenchange','mozfullscreenchange','MSFullscreenChange'].forEach(function(ev){DOC.addEventListener(ev,fsChanged,false);});
+['fullscreenerror','webkitfullscreenerror','mozfullscreenerror','MSFullscreenError'].forEach(function(ev){DOC.addEventListener(ev,fsError,false);});
 
+function upTo(el,test){for(;el&&el.nodeType===1;el=el.parentNode)if(test(el))return el;return null;}
+function isBtn(el){return el.tagName==='BUTTON';}
+function isGo(el){return !!el.getAttribute('data-go');}
 document.addEventListener('click',function(e){
-  var t=e.target&&e.target.closest?e.target.closest('button'):null;ctx();
+  var t=upTo(e.target,isBtn);ctx();
   if(t){
     var go=t.getAttribute('data-go'),act=t.getAttribute('data-act');
     if(go){welcomed=true;return MODES[go](true);}
     if(act==='home')return home();
     if(act==='again'){if(taskPrompt)say(taskPrompt.t,taskPrompt.k);else if(lastSay)say(lastSay.t,lastSay.k);return;}
     if(act==='mute'){S.muted=!S.muted;if(S.muted){stopAudio();try{if(window.AndroidTTS)window.AndroidTTS.stop();if(window.speechSynthesis)speechSynthesis.cancel();}catch(er){}}else{say('Sound is on! Let\'s play!','sound_on');}setMute();save();return;}
-    if(act==='fs')return fullscreen();
+    if(act==='fsplay')return enterFs();
+    if(act==='fs')return fsEl()?exitFs():enterFs();
     if(mode==='count'&&t.classList.contains('spot'))return tapCount(t);
     if(mode==='colors'&&t.classList.contains('spot'))return tapColor(t);
     if(mode==='abc'&&t.classList.contains('sign'))return tapSign(t);
@@ -401,9 +529,76 @@ document.addEventListener('click',function(e){
     if(mode==='paint'){if(t.classList.contains('pot'))return paintIt(t);if(act==='drive')return driveBig(t);}
   }
 });
-stage.addEventListener('pointerdown',function(e){sparkAt(e.clientX,e.clientY);if(!welcomed&&mode==='home'&&!(e.target&&e.target.closest&&e.target.closest('[data-go]'))){welcomed=true;say('Welcome to Vroom Town! Pick a game to play.','welcome');}},{passive:true});
-window.addEventListener('resize',fit);
-function start(d){load(d);$('sc').textContent=S.stars;setMute();loadClips();home();}
+
+/* TOUCH the game owns swipes and drags: no page scroll, bounce, pull-to-refresh, pinch zoom,
+   long-press menu or text selection. A strip or menu that really overflows still scrolls along
+   its own axis. CSS (touch-action, overscroll-behavior) does this in newer browsers; the
+   listeners below are the fallback for older ones. System edge gestures are outside a page's reach. */
+var passiveOK=false;
+try{var po=Object.defineProperty({},'passive',{get:function(){passiveOK=true;return true;}});window.addEventListener('vt-probe',null,po);window.removeEventListener('vt-probe',null,po);}catch(e){}
+function listen(t,ev,f,passive){t.addEventListener(ev,f,passiveOK?{passive:passive}:false);}
+function scrollBox(el){
+  for(;el&&el.nodeType===1&&el!==app;el=el.parentNode){
+    var ax=el.getAttribute('data-scroll');
+    if(ax==='x'&&el.scrollWidth>el.clientWidth+1)return el;
+    if(ax==='y'&&el.scrollHeight>el.clientHeight+1)return el;
+  }
+  return null;
+}
+var tch=null;
+listen(DOC,'touchstart',function(e){var t=e.touches[0];tch=e.touches.length===1&&t?{sc:scrollBox(e.target),x:t.clientX,y:t.clientY,ax:'',block:false}:null;},true);
+listen(DOC,'touchmove',function(e){
+  if(!e.cancelable)return;
+  var t=e.touches[0];
+  if(!tch||!tch.sc||!t||e.touches.length>1){e.preventDefault();return;}
+  if(!tch.ax){
+    var dx=t.clientX-tch.x,dy=t.clientY-tch.y,sc=tch.sc,want=sc.getAttribute('data-scroll');
+    if(Math.abs(dx)<6&&Math.abs(dy)<6)return;
+    tch.ax=Math.abs(dx)>Math.abs(dy)?'x':'y';
+    /* only along the menu's own axis, and never past its ends into the page */
+    if(tch.ax!==want)tch.block=true;
+    else if(want==='y')tch.block=(dy>0&&sc.scrollTop<=0)||(dy<0&&sc.scrollTop+sc.clientHeight>=sc.scrollHeight-1);
+    else tch.block=(dx>0&&sc.scrollLeft<=0)||(dx<0&&sc.scrollLeft+sc.clientWidth>=sc.scrollWidth-1);
+  }
+  if(tch.block)e.preventDefault();
+},false);
+listen(DOC,'touchend',function(){tch=null;},true);
+listen(DOC,'touchcancel',function(){tch=null;},true);
+DOC.addEventListener('gesturestart',function(e){e.preventDefault();},false);
+DOC.addEventListener('contextmenu',function(e){e.preventDefault();},false);
+DOC.addEventListener('selectstart',function(e){e.preventDefault();},false);
+DOC.addEventListener('dragstart',function(e){e.preventDefault();},false);
+
+/* a tap sparkles; a swipe or drag leaves a twinkly trail of sparkles across the scene */
+var drag=null;
+function pressAt(x,y,target,id){
+  sparkAt(x,y);drag={id:id,x:x,y:y};
+  if(!welcomed&&mode==='home'&&!upTo(target,isGo)){welcomed=true;say('Welcome to Vroom Town! Pick a game to play.','welcome');}
+}
+function dragTo(x,y,id){if(!drag||drag.id!==id)return;var dx=x-drag.x,dy=y-drag.y;if(dx*dx+dy*dy<26*26)return;drag.x=x;drag.y=y;sparkAt(x,y,true);}
+function release(){drag=null;}
+if(window.PointerEvent){
+  listen(stage,'pointerdown',function(e){pressAt(e.clientX,e.clientY,e.target,e.pointerId);},true);
+  listen(window,'pointermove',function(e){dragTo(e.clientX,e.clientY,e.pointerId);},true);
+  listen(window,'pointerup',release,true);listen(window,'pointercancel',release,true);
+}else{
+  listen(stage,'touchstart',function(e){var t=e.changedTouches[0];if(t)pressAt(t.clientX,t.clientY,e.target,'t'+t.identifier);},true);
+  listen(window,'touchmove',function(e){var t=e.changedTouches[0];if(t)dragTo(t.clientX,t.clientY,'t'+t.identifier);},true);
+  listen(window,'touchend',release,true);
+  stage.addEventListener('mousedown',function(e){pressAt(e.clientX,e.clientY,e.target,'m');},false);
+  window.addEventListener('mousemove',function(e){dragTo(e.clientX,e.clientY,'m');},false);
+  window.addEventListener('mouseup',release,false);
+}
+
+/* refit whenever the visible area changes: browser bars, rotation, folding, fullscreen, fonts */
+window.addEventListener('resize',queueFit,false);
+window.addEventListener('orientationchange',settle,false);
+window.addEventListener('pageshow',settle,false);
+if(window.visualViewport)visualViewport.addEventListener('resize',queueFit,false);
+if(window.screen&&screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',settle,false);
+DOC.addEventListener('visibilitychange',function(){if(!DOC.hidden)settle();},false);
+try{if(DOC.fonts&&DOC.fonts.ready)DOC.fonts.ready.then(queueFit);}catch(e){}
+function start(d){load(d);$('sc').textContent=S.stars;setMute();loadClips();sizeApp();home();settle();}
 var HOT=window.claude&&window.claude.hot;
 if(HOT&&HOT.snapshot)HOT.snapshot(function(){return S;});
 if(HOT&&HOT.ready)HOT.ready(start);else start((HOT&&HOT.data)||{});
