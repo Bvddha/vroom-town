@@ -123,6 +123,22 @@ button:focus-visible{outline:4px solid #12305e;outline-offset:3px}
 .post{width:14px;height:calc(var(--sf,130px) * .34);background:linear-gradient(90deg,#8f98a6,#dfe3e9 50%,#8f98a6)}
 .sign.ok .face{background:#22a344;color:#fff}
 .mcar{position:absolute;left:2%;bottom:7%;width:var(--mw,170px);z-index:3;transition:transform 1.1s ease-in-out}
+.garages{position:absolute;left:26%;right:2%;top:132px;bottom:30%;z-index:2;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;align-content:flex-end}
+.garage{display:flex;justify-content:center;-webkit-box-flex:0;flex:0 0 calc(100% / var(--gc,4));padding:8px 0 0}
+.garage svg{display:block;width:var(--gw,130px);height:auto}
+.garage:active .gar{transform:translateY(3px)}
+.garage .door{-webkit-transform-box:fill-box;transform-box:fill-box;-webkit-transform-origin:50% 0;transform-origin:50% 0;transition:transform .45s ease}
+.garage.open .door{-webkit-transform:scaleY(.06);transform:scaleY(.06)}
+.garage.ok .plate{fill:#d6f5dc;stroke:#22a344}
+.pcar{position:absolute;left:2%;bottom:7%;width:calc(var(--mw,170px) * .92);z-index:3;-webkit-transform-origin:0 0;transform-origin:0 0;transition:transform 1.2s ease-in-out}
+.pbtn{display:block;width:100%;padding:0}
+.roofsign{display:block;width:46%;margin:0 0 -12% 31%;position:relative;z-index:1;transition:opacity .3s}
+.roofsign svg{display:block;width:100%;height:auto}
+.pcar.parking .roofsign,.pcar.parking .car>ellipse:first-of-type{opacity:0}
+.pcar.arrive{-webkit-animation:pin 1s ease-out;animation:pin 1s ease-out}
+@keyframes pin{from{transform:translateX(-110vw)}to{transform:none}}
+@-webkit-keyframes pin{from{-webkit-transform:translateX(-110vw)}to{-webkit-transform:none}}
+.pshp{display:block;width:78%;height:78%}.pshp svg{display:block;width:100%;height:100%}
 .pots{position:absolute;left:12px;right:12px;top:94px;z-index:2;display:flex;flex-wrap:wrap;justify-content:center}
 .pot{width:54px;height:54px;margin:5px;border-radius:50%;border:5px solid #fff;box-shadow:0 4px 0 rgba(18,48,94,.25)}
 .pot.on{box-shadow:0 0 0 4px #12305e,0 4px 0 4px rgba(18,48,94,.25)}
@@ -164,7 +180,7 @@ button:focus-visible{outline:4px solid #12305e;outline-offset:3px}
   .bar{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right));margin-top:env(safe-area-inset-top)}
   .layer{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom))}
 }
-@media (prefers-reduced-motion:reduce){.cruise{animation:none;left:8%}.cf,.spark{display:none}.go .wh,.up .wh,.bob,.eye,.hand{animation:none}.flp{transition:none}}
+@media (prefers-reduced-motion:reduce){.cruise{animation:none;left:8%}.cf,.spark{display:none}.go .wh,.up .wh,.bob,.eye,.hand{animation:none}.flp{transition:none}.pcar.arrive{animation:none}}
 </style>
 </head>
 <body>
@@ -202,7 +218,7 @@ var SPARK='<svg viewBox="0 0 24 24"><path d="M12 0l2.4 7.2L22 12l-7.6 2.4L12 24l
 var FSIN='<svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 var FSOUT='<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M15 20v-5h5M9 20v-5H4" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-var S={stars:0,abc:0,countHi:3,countWins:0,colorLvl:0,colorWins:0,paint:'#e8322b',muted:false,beepTaps:0,flipLvl:0,flipWins:0};
+var S={stars:0,abc:0,countHi:3,countWins:0,colorLvl:0,colorWins:0,paint:'#e8322b',muted:false,beepTaps:0,flipLvl:0,flipWins:0,parkLvl:0,parkWins:0};
 var KEY='vroomtown-v2',mode='home',gen=0,busy=false,lastSay=null,voice=null,AC=null,lastPraise=-1,lastTap=-1,CLIPS=null,sparkT=0,welcomed=false;
 var stage=document.getElementById('stage'),layer=document.getElementById('layer');
 function $(id){return document.getElementById(id);}
@@ -212,6 +228,8 @@ function pick(a){return a[rnd(0,a.length-1)];}
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=rnd(0,i),t=a[i];a[i]=a[j];a[j]=t;}return a;}
 function cap(s){return s.charAt(0).toUpperCase()+s.slice(1);}
 function later(f,ms){var g=gen;setTimeout(function(){if(g===gen)f();},ms);}
+/* start the next round once the animation time has passed AND the cheering has finished (never cut "Great job!" off) */
+function nextRound(f,ms){var g=gen,t0=0;later(function w(){if(g!==gen)return;if(talking()&&t0<7000){t0+=150;setTimeout(w,150);}else f();},ms);}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 function load(d){try{var o=JSON.parse(localStorage.getItem(KEY)||'{}'),k;for(k in o)if(o.hasOwnProperty(k)&&S.hasOwnProperty(k))S[k]=o[k];}catch(e){}if(d)for(var k2 in d)if(d.hasOwnProperty(k2)&&S.hasOwnProperty(k2))S[k2]=d[k2];}
 
@@ -260,24 +278,51 @@ var sfx={
 function scoreVoice(v){if(!/^en/i.test(v.lang||''))return -1;var s=0,n=(v.name||'').toLowerCase();if(/en[-_]us/i.test(v.lang))s+=3;if(/natural|neural|online|enhanced|premium/.test(n))s+=5;if(/google/.test(n))s+=4;if(/samantha|aria|jenny|ava|allison|zira|female|woman|karen|tessa|moira|serena|nicky/.test(n))s+=3;if(/zarvox|albert|bad|cellos|organ|robot|whisper|trinoids|bells|boing|junior|ralph|fred/.test(n))s-=6;if(v.localService)s+=1;return s;}
 function pickVoice(){if(!('speechSynthesis' in window))return;try{var vs=speechSynthesis.getVoices()||[],best=-2,i;for(i=0;i<vs.length;i++){var sc=scoreVoice(vs[i]);if(sc>best){best=sc;voice=vs[i];}}}catch(e){}}
 if('speechSynthesis' in window){pickVoice();try{speechSynthesis.onvoiceschanged=pickVoice;}catch(e){}}
-var audioQ=[],curA=null,taskPrompt=null;
-function stopAudio(){audioQ=[];if(curA){try{curA.pause();curA.src='';}catch(e){}curA=null;}}
-function pumpAudio(){if(curA||!audioQ.length)return;var key=audioQ.shift(),a;try{a=new Audio('clips/'+key+'.mp3?v=4');}catch(e){pumpAudio();return;}curA=a;a.onended=function(){curA=null;pumpAudio();};a.onerror=function(){curA=null;pumpAudio();};try{var p=a.play();if(p&&p.catch)p.catch(function(){});}catch(e){curA=null;pumpAudio();}}
-function enqueue(key,flush){if(flush)stopAudio();audioQ.push(key);pumpAudio();}
+/* ONE voice at a time. Every line goes through this queue: a recorded clip if there is one,
+   else the device's own voice. Each line gets an id; events from a line that was stopped or
+   finished are ignored, so a late "error"/"ended" from an old clip can never start the next
+   line early. A watchdog moves on if a clip never ends, after stopping it. */
+var audioQ=[],curA=null,vBusy=false,vId=0,vTimer=0,taskPrompt=null;
+function endCur(){vId++;vBusy=false;clearTimeout(vTimer);var a=curA;curA=null;if(a){a.onended=a.onerror=a.onplaying=null;try{a.pause();}catch(e){}}}
+function stopAudio(){audioQ=[];endCur();try{if(window.speechSynthesis)speechSynthesis.cancel();}catch(e){}try{if(window.AndroidTTS&&window.AndroidTTS.stop)window.AndroidTTS.stop();}catch(e){}}
+function vDone(id){if(id!==vId)return;endCur();pumpAudio();}
+function pumpAudio(){if(vBusy||!audioQ.length)return;var it=audioQ.shift();vBusy=true;if(it.k&&CLIPS&&CLIPS[it.k])playClip(it,vId);else speakIt(it,vId);}
+function playClip(it,id){
+  var a;try{a=new Audio('clips/'+it.k+'.mp3?v=4');}catch(e){speakIt(it,id);return;}
+  curA=a;
+  var fail=function(){if(id!==vId||curA!==a)return;a.onended=a.onerror=a.onplaying=null;try{a.pause();}catch(e){}curA=null;clearTimeout(vTimer);speakIt(it,id);};
+  a.onended=function(){vDone(id);};
+  a.onerror=fail;
+  a.onplaying=function(){if(id!==vId)return;a.onplaying=null;clearTimeout(vTimer);var d=a.duration;vTimer=setTimeout(function(){vDone(id);},((d&&isFinite(d))?d*1000:9000)+2500);};/* set once: a clip that stalls or loops can't keep the line forever */
+  vTimer=setTimeout(fail,7000);/* never started (very slow network): say it with the device voice */
+  try{var p=a.play();if(p&&p.catch)p.catch(function(e){if(id!==vId)return;if(e&&e.name==='NotAllowedError')vDone(id);else fail();});}catch(e){fail();}
+}
+function speakIt(it,id){
+  if(id!==vId)return;
+  var t=it.t,est=1500+(t?t.length:0)*90,fin=function(){vDone(id);};
+  if(!t){fin();return;}
+  if(window.AndroidTTS){try{if(window.AndroidTTS.speak(t)){vTimer=setTimeout(fin,est);return;}}catch(e){}}
+  if(!('speechSynthesis' in window)){fin();return;}
+  try{
+    if(!voice)pickVoice();var u=new SpeechSynthesisUtterance(t);if(voice)u.voice=voice;u.lang=voice?voice.lang:'en-US';u.rate=0.95;u.pitch=1.2;u.volume=1;
+    u.onend=fin;u.onerror=fin;
+    var waited=0,tick=function(){if(id!==vId)return;waited+=500;if(waited<est+8000&&(waited<est||speechSynthesis.speaking))vTimer=setTimeout(tick,500);else fin();};
+    vTimer=setTimeout(tick,500);
+    speechSynthesis.speak(u);
+  }catch(e){fin();}
+}
 function say(text,key,queue){
   lastSay={t:text,k:key};if(S.muted)return;
-  if(CLIPS&&key&&CLIPS[key]){enqueue(key,!queue);return;}
-  if(window.AndroidTTS){try{if(window.AndroidTTS.speak(text))return;}catch(e){}}
-  if(!('speechSynthesis' in window))return;
-  try{if(!queue)speechSynthesis.cancel();if(!voice)pickVoice();var u=new SpeechSynthesisUtterance(text);if(voice)u.voice=voice;u.lang=voice?voice.lang:'en-US';u.rate=0.95;u.pitch=1.2;u.volume=1;speechSynthesis.speak(u);}catch(e){}
+  if(!queue)stopAudio();
+  audioQ.push({k:key,t:text});pumpAudio();
 }
 function sayTask(text,key){taskPrompt={t:text,k:key};say(text,key);}
 function startSay(intro,hk,ht,tk,tt){if(intro){say(ht,hk);taskPrompt={t:tt,k:tk};say(tt,tk,true);}else sayTask(tt,tk);}
 function praise(){var i;do{i=rnd(0,PRAISE.length-1);}while(i===lastPraise&&PRAISE.length>1);lastPraise=i;say(PRAISE[i],'praise'+i,true);}
 function tapSay(){var i=rnd(0,TAPSAY.length-1);say(TAPSAY[i],'tapsay'+i);}
 
-/* try to load real recorded voice clips if they have been added later */
-function loadClips(){try{fetch('clips/manifest.json?v=4').then(function(r){return r.ok?r.json():null;}).then(function(j){if(j&&j.keys){CLIPS={};for(var i=0;i<j.keys.length;i++)CLIPS[j.keys[i]]=1;}}).catch(function(){});}catch(e){}}
+/* the recorded clips that ship with the game (filled in by the build from clips/manifest.json) */
+function loadClips(){var k=["abc_done","abc_how","beep_hint","beep_how","cars1","cars10","cars2","cars3","cars4","cars5","cars6","cars7","cars8","cars9","colors_how","count_go","count_hint","count_how","count_next","findc_black","findc_blue","findc_brown","findc_green","findc_orange","findc_pink","findc_purple","findc_red","findc_white","findc_yellow","findl_A","findl_B","findl_C","findl_D","findl_E","findl_F","findl_G","findl_H","findl_I","findl_J","findl_K","findl_L","findl_M","findl_N","findl_O","findl_P","findl_Q","findl_R","findl_S","findl_T","findl_U","findl_V","findl_W","findl_X","findl_Y","findl_Z","findn_1","findn_10","findn_2","findn_3","findn_4","findn_5","findn_6","findn_7","findn_8","findn_9","flip_hint","flip_how","flipyes0","flipyes1","foundc_black","foundc_blue","foundc_brown","foundc_green","foundc_orange","foundc_pink","foundc_purple","foundc_red","foundc_white","foundc_yellow","help","home_hint","isl_A","isl_B","isl_C","isl_D","isl_E","isl_F","isl_G","isl_H","isl_I","isl_J","isl_K","isl_L","isl_M","isl_N","isl_O","isl_P","isl_Q","isl_R","isl_S","isl_T","isl_U","isl_V","isl_W","isl_X","isl_Y","isl_Z","isn_1","isn_10","isn_2","isn_3","isn_4","isn_5","isn_6","isn_7","isn_8","isn_9","keep0","keep1","letterl_A","letterl_B","letterl_C","letterl_D","letterl_E","letterl_F","letterl_G","letterl_H","letterl_I","letterl_J","letterl_K","letterl_L","letterl_M","letterl_N","letterl_O","letterl_P","letterl_Q","letterl_R","letterl_S","letterl_T","letterl_U","letterl_V","letterl_W","letterl_X","letterl_Y","letterl_Z","num1","num10","num2","num3","num4","num5","num6","num7","num8","num9","paint_hint","paint_how","paint_next","paintc_black","paintc_blue","paintc_brown","paintc_green","paintc_orange","paintc_pink","paintc_purple","paintc_red","paintc_white","paintc_yellow","park_hint","park_how","parked_circle","parked_diamond","parked_heart","parked_oval","parked_rectangle","parked_square","parked_star","parked_triangle","parkfind_circle","parkfind_diamond","parkfind_heart","parkfind_oval","parkfind_rectangle","parkfind_square","parkfind_star","parkfind_triangle","parkno_circle","parkno_diamond","parkno_heart","parkno_oval","parkno_rectangle","parkno_square","parkno_star","parkno_triangle","parkq_circle","parkq_diamond","parkq_heart","parkq_oval","parkq_rectangle","parkq_square","parkq_star","parkq_triangle","praise0","praise1","praise10","praise11","praise2","praise3","praise4","praise5","praise6","praise7","praise8","praise9","sound_on","tapsay0","tapsay1","tapsay2","tapsay3","tapsay4","tapsay5","try0","try1","try2","welcome"],i;CLIPS={};for(i=0;i<k.length;i++)CLIPS[k[i]]=1;}
 
 function prompt(pic,txt){return '<div class="prompt" id="prompt"><span class="pic" id="pic">'+pic+'</span><span class="ptx" id="ptx">'+txt+'</span><button class="spk" data-act="again" aria-label="Say it again">'+SPK+'</button></div>';}
 function setPrompt(pic,txt){if($('pic')&&pic!=null)$('pic').innerHTML=pic;if($('ptx')&&txt!=null)$('ptx').textContent=txt;}
@@ -354,6 +399,17 @@ function fit(){
     var low=LW>LH*1.6&&LH*0.70-top<170&&mc;
     sg.style.bottom=low?'4%':'';sg.style.left=low?(mc.offsetLeft+mc.offsetWidth+14)+'px':'';
     sg.style.setProperty('--sf',Math.round(Math.max(52,Math.min(sg.clientWidth/3-28,(sg.clientHeight-10)/1.4,170)))+'px');}
+  var gs=$('garages');
+  if(gs){var pc=$('pcar'),gt=pb+8,port=LW<LH*1.05;
+    /* the car's shape is the clue, so the car gets real room; the garages take the rest */
+    var pw=Math.max(70,Math.floor(port?Math.min(LW*0.42,LH*0.21,210):Math.min(LW*0.25,(LH*0.93-gt)/1.06,240)));
+    pc.style.width=pw+'px';gs.style.top=gt+'px';
+    if(port){gs.style.left='2%';gs.style.bottom=Math.round(LH*0.07+pw*1.06+10)+'px';}
+    else{gs.style.left=(Math.round(LW*0.02)+pw+16)+'px';gs.style.bottom=(LH*0.70-gt<190)?'4%':'30%';}
+    /* one row, or two rows when that makes the garages clearly bigger (phone held upright) */
+    var n=gs.children.length,cw=gs.clientWidth,ch=gs.clientHeight,best=0,bc=n,c;
+    var cs=[n,Math.ceil(n/2)];for(var ci=0;ci<cs.length;ci++){c=cs[ci];var r=Math.ceil(n/c),w=Math.min(cw/c-12,(ch/r-8)/1.25,190);if(w>best*1.12){best=w;bc=c;}}
+    gs.style.setProperty('--gw',Math.max(52,Math.floor(best))+'px');gs.style.setProperty('--gc',bc);}
   var pots=$('pots');if(pots){pots.style.top=(pb+6)+'px';var av=LH*0.94-(pots.offsetTop+pots.offsetHeight+10);layer.style.setProperty('--bw',Math.round(Math.max(90,Math.min(LW*0.8,av/0.62,460)))+'px');}
   var fl=$('freelane');if(fl){var ft=pb+10;fl.style.top=ft+'px';
     layer.style.setProperty('--fw',Math.round(Math.max(60,Math.min(LW/3.4,190,LH*0.22/0.62,(LH*0.70-ft-4)/0.62)))+'px');}
@@ -370,6 +426,7 @@ function home(){
     {m:'colors',l:'Colors',bg:'#e83e86',car:'#22b24c',b:'<i style="background:#e8322b"></i><i style="background:#ffd21f"></i><i style="background:#2f6fff"></i>'},
     {m:'abc',l:'ABC',bg:'#2a64f0',car:'#ffd21f',b:'<b>ABC</b>'},
     {m:'flip',l:'Flip it!',bg:'#1f9e4a',car:'#ff8a1f',b:'<b>A?</b>',up:1},
+    {m:'park',l:'Park it!',bg:'#d9412b',car:'#f7f7f2',b:'<svg viewBox="0 0 66 22" style="width:60px;height:20px"><path d="M11 2 20.5 19H1.5z" fill="#22b24c" stroke="#12305e" stroke-width="1.6" stroke-linejoin="round"/><circle cx="33" cy="11" r="8.5" fill="#e8322b" stroke="#12305e" stroke-width="1.6"/><path d="M55 1.8 57.5 8.3 64.4 8.6 59 12.9 60.8 19.6 55 15.8 49.2 19.6 51 12.9 45.6 8.6 52.5 8.3z" fill="#ffd21f" stroke="#12305e" stroke-width="1.4" stroke-linejoin="round"/></svg>'},
     {m:'paint',l:'Paint',bg:'#7c45f0',car:'#ff6fb5',b:BRUSH},
     {m:'beep',l:'Beep!',bg:'#09b0a6',car:'#ff8a1f',b:'<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#12305e"/><path d="M16 9q2.5 3 0 6" stroke="#12305e" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>'}];
   layer.innerHTML='<div class="home" id="home" data-scroll="y"><h1>Vroom Town</h1><p class="sub">Pick a game. Turn the sound on &mdash; the cars talk and beep!</p>'+
@@ -386,7 +443,7 @@ var HAND='<svg viewBox="0 0 48 48"><path d="M17 4c2.2 0 4 1.8 4 4v13l2-.4c1.6-.3
 function clearHand(){var h=$('hand');if(h&&h.parentNode)h.parentNode.removeChild(h);}
 function pointAt(el){clearHand();if(!el)return;var r=el.getBoundingClientRect(),sr=stage.getBoundingClientRect(),h=document.createElement('div');
   h.id='hand';h.className='hand';h.innerHTML=HAND;h.style.left=Math.round(r.left-sr.left+r.width/2)+'px';h.style.top=Math.round(r.top-sr.top+r.height*0.6)+'px';stage.appendChild(h);}
-function talking(){return !!(curA||audioQ.length||(window.speechSynthesis&&speechSynthesis.speaking));}
+function talking(){return vBusy||audioQ.length>0;}
 function armHint(ms){var t=++hintTok,g=gen;setTimeout(function(){if(t!==hintTok||g!==gen||busy)return;if(talking()){armHint(2500);return;}nudge();},ms||9000);}
 function resetHint(){hintN=0;clearHand();armHint();}
 function nudge(){hintN++;var h=HINTS[mode];if(h)h(hintN);if(hintN<3)armHint(12000);}
@@ -398,6 +455,7 @@ var HINTS={
   colors:function(n){replayTask();if(n>1)helpAt(layer.querySelector('.spot[data-c="'+target.n+'"]'));},
   abc:function(n){replayTask();if(n>1)helpAt(layer.querySelector('.sign[data-l="'+letter+'"]'));},
   flip:function(n){if(n<2){say('Tap a car to flip it over!','flip_hint');pointAt(layer.querySelector('.spot.flip:not(.up)'));}else{replayTask();helpAt(layer.querySelector('.spot.flip[data-s="'+fTarget+'"]'));}},
+  park:function(n){if(n<2){say('Look at the shape on the car. Find the garage with the same shape!','park_hint');pointAt(layer.querySelector('.roofsign'));}else{replayTask();helpAt(layer.querySelector('.garage[data-g="'+pShape+'"]'));}},
   paint:function(){if(!painted){say('Tap a color to paint your car!','paint_hint');pointAt(layer.querySelector('.pot:not(.on)'));}else{say('Now tap your car to make it drive!','paint_next');pointAt($('bigcar'));}},
   beep:function(){say('Tap a car to make it go!','beep_hint');pointAt(pick(qsa('.fcar')));}
 };
@@ -421,9 +479,9 @@ function tapCount(b){
   if(countTeach&&counted===1&&cn>1)say('Good! Now tap the next car.','count_next',true);
   countTeach=false;
   if(counted===cn){busy=true;later(function(){
-    var t=cn===1?'One car!':cap(NUM[cn])+' cars!';setPrompt('<b class="num">'+cn+'</b>',t);say(t,'cars'+cn);praise();win();
+    var t=cn===1?'One car!':cap(NUM[cn])+' cars!';setPrompt('<b class="num">'+cn+'</b>',t);say(t,'cars'+cn,true);praise();win();
     S.countWins++;if(S.countWins%2===0&&S.countHi<10)S.countHi++;save();
-    later(function(){driveOff(qsa('.spot'));},950);later(startCount,3400);},800);}
+    later(function(){driveOff(qsa('.spot'));},950);nextRound(startCount,3400);},800);}
 }
 
 /* COLORS */
@@ -441,7 +499,7 @@ function tapColor(b){
   if(busy)return;var c=b.getAttribute('data-c');
   if(c===target.n){busy=true;clearHand();honkCar(b);b.classList.add('cheer');say(cap(c)+'! You found the '+c+' car!','foundc_'+c);praise();win(b);
     S.colorWins++;if(S.colorWins%5===0&&S.colorLvl<2)S.colorLvl++;save();
-    later(function(){driveOff([b]);},700);later(startColors,2800);}
+    later(function(){driveOff([b]);},700);nextRound(startColors,2800);}
   else{sfx.boing();anim(b,'wig');tryAgain();if(taskPrompt)say(taskPrompt.t,taskPrompt.k,true);}
 }
 
@@ -469,8 +527,8 @@ function tapSign(b){
   later(function(){
     sfx.honk();win(b);say(shown,'letterl_'+l);praise();
     S.abc++;
-    if(S.abc>=26){S.abc=0;save();later(function(){setPrompt('<b class="big">A-Z</b>','You did the whole alphabet!');say("Hooray! You did the whole alphabet! You're amazing!",'abc_done');burst($('prompt'),null,70);sfx.yay();},2200);later(startAbc,6200);}
-    else{save();later(startAbc,3500);}
+    if(S.abc>=26){S.abc=0;save();later(function(){setPrompt('<b class="big">A-Z</b>','You did the whole alphabet!');say("Hooray! You did the whole alphabet! You're amazing!",'abc_done');burst($('prompt'),null,70);sfx.yay();},2200);nextRound(startAbc,6200);}
+    else{save();nextRound(startAbc,3500);}
   },1150);
 }
 
@@ -499,10 +557,63 @@ function tapFlip(b){
     later(function(){win(b);sayIs(s);var i=rnd(0,1);say(['You found it!',"That's the one!"][i],'flipyes'+i,true);setPrompt('<b class="big">'+s+'</b>','You found '+s+'!');},500);
     S.flipWins++;if(S.flipWins%3===0&&S.flipLvl<3)S.flipLvl++;save();
     later(function(){qsa('.spot.flip').forEach(function(x){if(!hasCls(x,'up')){x.classList.add('up');}});sfx.flip();},1900);
-    later(startFlip,4800);
+    nextRound(startFlip,4800);
   }else{
     later(function(){sfx.boing();sayIs(s);var i=rnd(0,1);say(['Keep looking!',"Let's try another car!"][i],'keep'+i,true);setPrompt(null,"That's "+s+'. Keep looking!');},500);
   }
+}
+
+/* PARK IT! a car with a shape on its roof drives up; tap the garage with the same shape and the
+   car drives in. Wrong garages say their shape's name. More garages and shapes as he wins, and
+   at the top level every shape is the same color, so only the shape itself can match. */
+var SHAPES=['circle','square','triangle','star','heart','rectangle','oval','diamond'];
+var SHC={circle:'#e8322b',square:'#2f6fff',triangle:'#22b24c',star:'#ffd21f',heart:'#ff6fb5',rectangle:'#ff8a1f',oval:'#8a4dff',diamond:'#09b0a6'};
+var SHP={circle:'<circle cx="50" cy="50" r="41" F/>',square:'<rect x="11" y="11" width="78" height="78" rx="5" F/>',
+  triangle:'<path d="M50 9 93 87H7z" F/>',star:'<path d="M50.0 9.0 61.2 38.6 92.8 40.1 68.1 59.9 76.5 90.4 50.0 73.0 23.5 90.4 31.9 59.9 7.2 40.1 38.8 38.6z" F/>',
+  heart:'<path d="M50 89C21 68 6 52 6 33 6 19 17 9 30 9c9 0 16 5 20 13 4-8 11-13 20-13 13 0 24 10 24 24 0 19-15 35-44 56z" F/>',
+  rectangle:'<rect x="4" y="25" width="92" height="50" rx="5" F/>',oval:'<ellipse cx="50" cy="50" rx="46" ry="30" F/>',diamond:'<path d="M50 4 91 50 50 96 9 50z" F/>'};
+var pShape='',pLast='',pOne=false;
+function shpIn(s,one,x,y,w){return '<svg x="'+x+'" y="'+y+'" width="'+w+'" height="'+w+'" viewBox="0 0 100 100">'+SHP[s].replace('F','fill="'+(one?'#2f6fff':SHC[s])+'" stroke="#12305e" stroke-width="6" stroke-linejoin="round"')+'</svg>';}
+function shpSvg(s,one){return '<svg class="shp" viewBox="0 0 100 100" aria-hidden="true">'+shpIn(s,one,0,0,100).replace(/^<svg[^>]*>|<\/svg>$/g,'')+'</svg>';}
+function garage(s,one){return '<svg class="gar" viewBox="0 0 120 150" aria-hidden="true">'+
+  '<rect x="54" y="60" width="12" height="10" fill="#8f98a6"/>'+
+  '<rect class="plate" x="20" y="2" width="80" height="62" rx="14" fill="#fff" stroke="#12305e" stroke-width="4"/>'+shpIn(s,one,33,6,54)+
+  '<path d="M3 98 60 66 117 98z" fill="#4a5a7a" stroke="#12305e" stroke-width="3" stroke-linejoin="round"/>'+
+  '<rect x="12" y="94" width="96" height="54" fill="#ffe9b8" stroke="#12305e" stroke-width="3"/>'+
+  '<rect x="24" y="104" width="72" height="44" fill="#2b2f3a"/>'+
+  '<g class="door"><rect x="24" y="104" width="72" height="44" fill="#d3dbe6" stroke="#12305e" stroke-width="2.5"/><path d="M24 115H96M24 126H96M24 137H96" stroke="#9aa6b6" stroke-width="2.5"/></g></svg>';}
+function roofSign(s,one){return '<span class="roofsign"><svg viewBox="0 0 100 120" aria-hidden="true"><rect x="43" y="92" width="14" height="28" fill="#8f98a6"/><rect class="plate" x="4" y="4" width="92" height="92" rx="20" fill="#fff" stroke="#12305e" stroke-width="6"/>'+shpIn(s,one,15,15,70)+'</svg></span>';}
+function an(s){return (s==='oval'?'an ':'a ')+s;}
+function parkQ(s){return 'This car has '+an(s)+'! Find the '+s+' garage!';}
+function startPark(intro){
+  gen++;mode='park';busy=false;header('Park it!');
+  var lv=Math.min(S.parkLvl,3),k=[3,4,4,4][lv],pool=SHAPES.slice(0,lv<2?5:8),one=lv===3,t;
+  do{t=pick(pool);}while(t===pLast&&pool.length>1);pLast=pShape=t;pOne=one;
+  var opts=shuffle([t].concat(shuffle(pool.filter(function(x){return x!==t;})).slice(0,k-1)));
+  layer.innerHTML=prompt('<span class="pshp">'+shpSvg(t,one)+'</span>',parkQ(t))+
+    '<div class="garages" id="garages">'+opts.map(function(o){return '<button class="garage" data-g="'+o+'" aria-label="'+o+' garage">'+garage(o,one)+'</button>';}).join('')+'</div>'+
+    '<div class="pcar arrive" id="pcar"><button class="pbtn" data-act="pcar" aria-label="Car with '+an(t)+'">'+roofSign(t,one)+car('#f7f7f2','bob')+'</button></div>';
+  fit();sfx.vroom();
+  startSay(intro,'park_how',"Let's play Park it! Every car has a shape on top. Tap the garage with the same shape, and the car will park inside!",'parkq_'+t,parkQ(t));
+  resetHint();
+}
+function tapPcar(b){if(busy)return;honkCar(b);if(taskPrompt)say(taskPrompt.t,taskPrompt.k);}
+function tapGarage(b){
+  if(busy)return;var g=b.getAttribute('data-g');
+  if(g!==pShape){sfx.boing();anim(b,'wig');say("Oops! That's the "+g+' garage.','parkno_'+g);say('Find the '+pShape+'!','parkfind_'+pShape,true);
+    setPrompt(null,"That's the "+g+' garage. Find the '+pShape+'!');return;}
+  busy=true;clearHand();
+  /* drive the car into the doorway: shrink it to the door's width, wheels on the garage floor */
+  var m=$('pcar'),cv=m.querySelector('svg.car');cv.setAttribute('class','car');void cv.getBoundingClientRect();/* parked cars sit still; measure without the bob */
+  var d=b.querySelector('.door').getBoundingClientRect(),mr=m.getBoundingClientRect(),cr=cv.getBoundingClientRect();
+  var s=Math.min(1,d.width*0.9/cr.width),ox=cr.left-mr.left,oy=cr.top-mr.top;
+  var dx=Math.round(d.left+d.width/2-mr.left-s*(ox+cr.width/2)),dy=Math.round(d.bottom-1-mr.top-s*(oy+cr.height*113/124));/* wheels on the garage floor */
+  b.classList.add('open');sfx.vroom();
+  m.classList.remove('arrive');m.classList.add('parking');m.style.transform='translate('+dx+'px,'+dy+'px) scale('+s.toFixed(3)+')';
+  var done=cap(g)+'! You parked the car!';setPrompt(null,done);
+  later(function(){sfx.honk();b.classList.add('ok');win(b);say(done,'parked_'+g);praise();},1250);
+  S.parkWins++;if(S.parkWins%3===0&&S.parkLvl<3)S.parkLvl++;save();
+  nextRound(startPark,4300);
 }
 
 /* PAINT */
@@ -551,7 +662,7 @@ function tapBeep(b){
   },700);
 }
 
-var MODES={count:startCount,colors:startColors,abc:startAbc,flip:startFlip,paint:startPaint,beep:startBeep};
+var MODES={count:startCount,colors:startColors,abc:startAbc,flip:startFlip,park:startPark,paint:startPaint,beep:startBeep};
 function setMute(){$('muteb').innerHTML=S.muted?MUTE:SPK;}
 /* FULLSCREEN asked for only from a tap, only where the browser offers it. If it is missing, refused
    or left (Back, swipe), the game carries on exactly where it was; only the layout is refitted. */
@@ -595,7 +706,7 @@ document.addEventListener('click',function(e){
     if(go){welcomed=true;return MODES[go](true);}
     if(act==='home')return home();
     if(act==='again'){if(taskPrompt)say(taskPrompt.t,taskPrompt.k);else if(lastSay)say(lastSay.t,lastSay.k);return;}
-    if(act==='mute'){S.muted=!S.muted;if(S.muted){stopAudio();try{if(window.AndroidTTS)window.AndroidTTS.stop();if(window.speechSynthesis)speechSynthesis.cancel();}catch(er){}}else{say('Yay! The sound is on!','sound_on');}setMute();save();return;}
+    if(act==='mute'){S.muted=!S.muted;if(S.muted){stopAudio();}else{say('Yay! The sound is on!','sound_on');}setMute();save();return;}
     if(act==='fsplay')return enterFs();
     if(act==='fs')return fsEl()?exitFs():enterFs();
     if(mode==='count'&&t.classList.contains('spot'))return tapCount(t);
@@ -603,6 +714,7 @@ document.addEventListener('click',function(e){
     if(mode==='abc'&&t.classList.contains('sign'))return tapSign(t);
     if(mode==='beep'&&t.classList.contains('fcar'))return tapBeep(t);
     if(mode==='flip'&&t.classList.contains('spot'))return tapFlip(t);
+    if(mode==='park'){if(t.classList.contains('garage'))return tapGarage(t);if(act==='pcar')return tapPcar(t);}
     if(mode==='paint'){if(t.classList.contains('pot'))return paintIt(t);if(act==='drive')return driveBig(t);}
   }
 });

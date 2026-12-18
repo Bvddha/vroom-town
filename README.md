@@ -1,11 +1,12 @@
 # Vroom Town
 
-A little learning game for toddlers, with six games:
+A little learning game for toddlers, with seven games:
 
 - **Count**: tap each car to count it.
 - **Colors**: find the car in the color you hear.
 - **ABC**: find the letter on the road signs.
 - **Flip it!**: each car hides a letter or number underneath; tap cars to flip them upside down until you find the one asked for.
+- **Park it!**: each car has a shape on its roof; tap the garage with the same shape and the car drives inside.
 - **Paint**: a car paint shop.
 - **Beep!**: free-play beeping cars.
 
