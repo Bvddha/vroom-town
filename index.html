@@ -101,6 +101,17 @@ button:focus-visible{outline:4px solid #12305e;outline-offset:3px}
 .wig{animation:wig .5s}
 @keyframes wig{20%{transform:rotate(-7deg)}40%{transform:rotate(7deg)}60%{transform:rotate(-4deg)}80%{transform:rotate(2deg)}}
 .cheer{animation:cheer .7s}
+/* FLIP & FIND car turns upside down (wheels spinning in the air) to show the sticker on its belly */
+.flp{position:relative;display:block;transition:transform .55s cubic-bezier(.34,1.56,.64,1)}
+.up .flp{transform:rotate(180deg)}
+.up .wh{animation:spin .45s linear infinite}
+.up .car>ellipse:first-of-type{opacity:0}
+.sym{position:absolute;left:50%;top:50%;width:46%;height:74%;margin:0;border-radius:50%;border:5px solid #ffd21f;background:#fff;color:#12305e;font-size:calc(var(--cw,150px) * .27);font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px #12305e;opacity:0;-webkit-transform:translate(-50%,-50%) rotate(180deg) scale(.2);transform:translate(-50%,-50%) rotate(180deg) scale(.2);transition:opacity .2s .25s,transform .35s .25s cubic-bezier(.34,1.56,.64,1)}
+.up .sym{opacity:1;-webkit-transform:translate(-50%,-50%) rotate(180deg) scale(1);transform:translate(-50%,-50%) rotate(180deg) scale(1)}
+.tup{display:block;-webkit-transform:rotate(180deg);transform:rotate(180deg)}
+.hand{position:absolute;z-index:8;width:64px;height:64px;margin:-5px 0 0 -23px;pointer-events:none;-webkit-filter:drop-shadow(0 3px 2px rgba(0,0,0,.3));filter:drop-shadow(0 3px 2px rgba(0,0,0,.3));animation:poke .9s ease-in-out infinite}
+.hand svg{width:100%;height:100%}
+@keyframes poke{0%,100%{transform:translateY(10px)}50%{transform:translateY(0)}}
 @keyframes cheer{25%{transform:translateY(-26px) rotate(-8deg)}50%{transform:translateY(0) rotate(0)}70%{transform:translateY(-12px) rotate(5deg)}100%{transform:translateY(0)}}
 .strip{position:absolute;left:0;right:0;top:94px;z-index:4;display:flex;justify-content:center;padding:0 12px}
 .chip{flex:none;width:25px;height:27px;margin:0 1px;border-radius:7px;background:rgba(255,255,255,.6);font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center}
@@ -153,7 +164,7 @@ button:focus-visible{outline:4px solid #12305e;outline-offset:3px}
   .bar{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right));margin-top:env(safe-area-inset-top)}
   .layer{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom))}
 }
-@media (prefers-reduced-motion:reduce){.cruise{animation:none;left:8%}.cf,.spark{display:none}.go .wh,.bob,.eye{animation:none}}
+@media (prefers-reduced-motion:reduce){.cruise{animation:none;left:8%}.cf,.spark{display:none}.go .wh,.up .wh,.bob,.eye,.hand{animation:none}.flp{transition:none}}
 </style>
 </head>
 <body>
@@ -181,8 +192,8 @@ var COLORS=[{n:'red',c:'#e8322b'},{n:'blue',c:'#2f6fff'},{n:'yellow',c:'#ffd21f'
 var NUM=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
 var LET='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 var WORD={A:'airplane',B:'bus',C:'car',D:'dog',E:'elephant',F:'fire truck',G:'goat',H:'hat',I:'igloo',J:'jeep',K:'kite',L:'lion',M:'motorbike',N:'nest',O:'owl',P:'police car',Q:'queen',R:'rabbit',S:'sun',T:'tractor',U:'umbrella',V:'van',W:'wheel',X:'fox',Y:'yo-yo',Z:'zebra'};
-var PRAISE=['You did it!','Woohoo!','Hooray!','Amazing!','High five!','Great job!','Yes! Nice work!','Super!','You are so smart!','Way to go!','Brilliant!','Yay, buddy!'];
-var TAPSAY=['Beep beep!','Vroom!','Honk honk!','Zoom zoom!','Toot toot!','Here we go!'];
+var PRAISE=['You did it!','Woohoo!','Hooray!','Amazing!','High five!','Great job!','Yes! Nice work!','Super!','You\'re so smart!','Way to go!','Brilliant!','Yay, buddy!'];
+var TAPSAY=['Beep beep!','Vroom vroom!','Honk honk!','Zoom zoom!','Toot toot!','Here we go!'];
 var SPK='<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5q2 3.5 0 7M18.5 6q4 6 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
 var MUTE='<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
 var BRUSH='<svg viewBox="0 0 40 40"><rect x="17" y="3" width="6" height="18" rx="3" fill="#8a5a32"/><rect x="15" y="19" width="10" height="6" fill="#c9ced6"/><path d="M15 25h10v4q0 7-5 9-5-2-5-9z" fill="#e8322b"/></svg>';
@@ -191,7 +202,7 @@ var SPARK='<svg viewBox="0 0 24 24"><path d="M12 0l2.4 7.2L22 12l-7.6 2.4L12 24l
 var FSIN='<svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 var FSOUT='<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M15 20v-5h5M9 20v-5H4" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-var S={stars:0,abc:0,countHi:3,countWins:0,colorLvl:0,colorWins:0,paint:'#e8322b',muted:false,beepTaps:0};
+var S={stars:0,abc:0,countHi:3,countWins:0,colorLvl:0,colorWins:0,paint:'#e8322b',muted:false,beepTaps:0,flipLvl:0,flipWins:0};
 var KEY='vroomtown-v2',mode='home',gen=0,busy=false,lastSay=null,voice=null,AC=null,lastPraise=-1,lastTap=-1,CLIPS=null,sparkT=0,welcomed=false;
 var stage=document.getElementById('stage'),layer=document.getElementById('layer');
 function $(id){return document.getElementById(id);}
@@ -241,7 +252,8 @@ var sfx={
   vroom:function(){tone(55,0,1.0,'sawtooth',0.22,210,700);},
   yay:function(){[523,659,784,1047,1319].forEach(function(f,i){tone(f,0.04+i*0.09,0.3,'triangle',0.2);});},
   boing:function(){tone(300,0,0.33,'sine',0.22,150);},
-  splash:function(){tone(1300,0,0.26,'triangle',0.14,220);}
+  splash:function(){tone(1300,0,0.26,'triangle',0.14,220);},
+  flip:function(){tone(260,0,0.28,'triangle',0.2,880);tone(520,0.12,0.18,'sine',0.12,1040);}
 };
 
 /* voice: real recorded clip if present, else the device's own friendly voice */
@@ -250,7 +262,7 @@ function pickVoice(){if(!('speechSynthesis' in window))return;try{var vs=speechS
 if('speechSynthesis' in window){pickVoice();try{speechSynthesis.onvoiceschanged=pickVoice;}catch(e){}}
 var audioQ=[],curA=null,taskPrompt=null;
 function stopAudio(){audioQ=[];if(curA){try{curA.pause();curA.src='';}catch(e){}curA=null;}}
-function pumpAudio(){if(curA||!audioQ.length)return;var key=audioQ.shift(),a;try{a=new Audio('clips/'+key+'.mp3?v=3');}catch(e){pumpAudio();return;}curA=a;a.onended=function(){curA=null;pumpAudio();};a.onerror=function(){curA=null;pumpAudio();};try{var p=a.play();if(p&&p.catch)p.catch(function(){});}catch(e){curA=null;pumpAudio();}}
+function pumpAudio(){if(curA||!audioQ.length)return;var key=audioQ.shift(),a;try{a=new Audio('clips/'+key+'.mp3?v=4');}catch(e){pumpAudio();return;}curA=a;a.onended=function(){curA=null;pumpAudio();};a.onerror=function(){curA=null;pumpAudio();};try{var p=a.play();if(p&&p.catch)p.catch(function(){});}catch(e){curA=null;pumpAudio();}}
 function enqueue(key,flush){if(flush)stopAudio();audioQ.push(key);pumpAudio();}
 function say(text,key,queue){
   lastSay={t:text,k:key};if(S.muted)return;
@@ -265,7 +277,7 @@ function praise(){var i;do{i=rnd(0,PRAISE.length-1);}while(i===lastPraise&&PRAIS
 function tapSay(){var i=rnd(0,TAPSAY.length-1);say(TAPSAY[i],'tapsay'+i);}
 
 /* try to load real recorded voice clips if they have been added later */
-function loadClips(){try{fetch('clips/manifest.json').then(function(r){return r.ok?r.json():null;}).then(function(j){if(j&&j.keys){CLIPS={};for(var i=0;i<j.keys.length;i++)CLIPS[j.keys[i]]=1;}}).catch(function(){});}catch(e){}}
+function loadClips(){try{fetch('clips/manifest.json?v=4').then(function(r){return r.ok?r.json():null;}).then(function(j){if(j&&j.keys){CLIPS={};for(var i=0;i<j.keys.length;i++)CLIPS[j.keys[i]]=1;}}).catch(function(){});}catch(e){}}
 
 function prompt(pic,txt){return '<div class="prompt" id="prompt"><span class="pic" id="pic">'+pic+'</span><span class="ptx" id="ptx">'+txt+'</span><button class="spk" data-act="again" aria-label="Say it again">'+SPK+'</button></div>';}
 function setPrompt(pic,txt){if($('pic')&&pic!=null)$('pic').innerHTML=pic;if($('ptx')&&txt!=null)$('ptx').textContent=txt;}
@@ -353,33 +365,61 @@ function queueFit(){if(fitQ)return;fitQ=1;if(window.requestAnimationFrame)reques
 function settle(){queueFit();setTimeout(queueFit,150);setTimeout(queueFit,450);setTimeout(queueFit,1000);}
 
 function home(){
-  gen++;mode='home';busy=false;header('');
+  gen++;mode='home';busy=false;header('');clearHand();
   var T=[{m:'count',l:'Count',bg:'#f26b0f',car:'#ffd21f',b:'<b>123</b>'},
     {m:'colors',l:'Colors',bg:'#e83e86',car:'#22b24c',b:'<i style="background:#e8322b"></i><i style="background:#ffd21f"></i><i style="background:#2f6fff"></i>'},
     {m:'abc',l:'ABC',bg:'#2a64f0',car:'#ffd21f',b:'<b>ABC</b>'},
+    {m:'flip',l:'Flip it!',bg:'#1f9e4a',car:'#ff8a1f',b:'<b>A?</b>',up:1},
     {m:'paint',l:'Paint',bg:'#7c45f0',car:'#ff6fb5',b:BRUSH},
     {m:'beep',l:'Beep!',bg:'#09b0a6',car:'#ff8a1f',b:'<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#12305e"/><path d="M16 9q2.5 3 0 6" stroke="#12305e" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>'}];
   layer.innerHTML='<div class="home" id="home" data-scroll="y"><h1>Vroom Town</h1><p class="sub">Pick a game. Turn the sound on &mdash; the cars talk and beep!</p>'+
     '<div class="fsrow" id="fsrow" style="display:none"><button class="fsbig" data-act="fsplay">'+FSIN+'Play fullscreen</button></div><div class="tiles" id="tiles">'+
-    T.map(function(t){return '<button class="tile" data-go="'+t.m+'" style="background:'+t.bg+'"><span class="tic">'+car(t.car,'bob')+'<span class="tb">'+t.b+'</span></span><span class="tl">'+t.l+'</span></button>';}).join('')+
+    T.map(function(t){var c=car(t.car,'bob');return '<button class="tile" data-go="'+t.m+'" style="background:'+t.bg+'"><span class="tic">'+(t.up?'<span class="tup">'+c+'</span>':c)+'<span class="tb">'+t.b+'</span></span><span class="tl">'+t.l+'</span></button>';}).join('')+
     '</div></div><div class="cruise go">'+car(S.paint)+'</div>';
-  fsUi();fit();
+  fsUi();fit();if(welcomed)resetHint();
 }
 
+/* WALKTHROUGH if a little one gets stuck, the voice gives a nudge and a hand points the way:
+   first a reminder, then the answer. Any touch starts the wait over; it gives up after 3 nudges. */
+var hintTok=0,hintN=0;
+var HAND='<svg viewBox="0 0 48 48"><path d="M17 4c2.2 0 4 1.8 4 4v13l2-.4c1.6-.3 3.2.7 3.5 2.3l.2.8 1.3-.3c1.6-.3 3.2.7 3.5 2.3l.2.9 1-.2c1.8-.3 3.4.9 3.7 2.7l1.4 8.6c.9 5.6-3 10.6-8.6 11.3l-4.6.4c-4 .3-7.8-1.8-9.6-5.4L8 32.6c-.9-1.8-.2-4 1.6-4.9 1.6-.8 3.5-.3 4.5 1.2V8c0-2.2 1.8-4 4-4z" fill="#fff" stroke="#12305e" stroke-width="2.4" stroke-linejoin="round"/></svg>';
+function clearHand(){var h=$('hand');if(h&&h.parentNode)h.parentNode.removeChild(h);}
+function pointAt(el){clearHand();if(!el)return;var r=el.getBoundingClientRect(),sr=stage.getBoundingClientRect(),h=document.createElement('div');
+  h.id='hand';h.className='hand';h.innerHTML=HAND;h.style.left=Math.round(r.left-sr.left+r.width/2)+'px';h.style.top=Math.round(r.top-sr.top+r.height*0.6)+'px';stage.appendChild(h);}
+function talking(){return !!(curA||audioQ.length||(window.speechSynthesis&&speechSynthesis.speaking));}
+function armHint(ms){var t=++hintTok,g=gen;setTimeout(function(){if(t!==hintTok||g!==gen||busy)return;if(talking()){armHint(2500);return;}nudge();},ms||9000);}
+function resetHint(){hintN=0;clearHand();armHint();}
+function nudge(){hintN++;var h=HINTS[mode];if(h)h(hintN);if(hintN<3)armHint(12000);}
+function replayTask(){if(taskPrompt)say(taskPrompt.t,taskPrompt.k);}
+function helpAt(el){say('Here it is! Tap this one!','help',true);pointAt(el);}
+var HINTS={
+  home:function(n){say('Tap one of the big pictures to pick a game!','home_hint');pointAt(layer.querySelector(n%2?'[data-go=count]':'[data-go=flip]'));},
+  count:function(){say('Tap a car without a number.','count_hint');pointAt(layer.querySelector('.spot:not(.done)'));},
+  colors:function(n){replayTask();if(n>1)helpAt(layer.querySelector('.spot[data-c="'+target.n+'"]'));},
+  abc:function(n){replayTask();if(n>1)helpAt(layer.querySelector('.sign[data-l="'+letter+'"]'));},
+  flip:function(n){if(n<2){say('Tap a car to flip it over!','flip_hint');pointAt(layer.querySelector('.spot.flip:not(.up)'));}else{replayTask();helpAt(layer.querySelector('.spot.flip[data-s="'+fTarget+'"]'));}},
+  paint:function(){if(!painted){say('Tap a color to paint your car!','paint_hint');pointAt(layer.querySelector('.pot:not(.on)'));}else{say('Now tap your car to make it drive!','paint_next');pointAt($('bigcar'));}},
+  beep:function(){say('Tap a car to make it go!','beep_hint');pointAt(pick(qsa('.fcar')));}
+};
+function tryAgain(){var i=rnd(0,2);say(['Oops! Try again.','Not that one. Try again!','Hmm, almost! Try another one.'][i],'try'+i);}
+
 /* COUNT */
-var cn=0,counted=0,lastN=0;
+var cn=0,counted=0,lastN=0,countTeach=false;
 function startCount(intro){
-  gen++;mode='count';busy=false;counted=0;header('Count the cars');
+  gen++;mode='count';busy=false;counted=0;header('Count the cars');countTeach=!!intro;
   var hi=S.countHi,lo=Math.max(1,hi-3),n;do{n=rnd(lo,hi);}while(n===lastN&&hi>1);lastN=cn=n;
   var cars=[],i;for(i=0;i<n;i++)cars.push(COLORS[rnd(0,5)].c);
   layer.innerHTML=prompt(car('#ff8a1f'),'Tap each car to count!')+'<div class="lot" id="lot" data-bh="52">'+cars.map(function(c){return '<button class="spot" aria-label="Car"><span class="badge"></span>'+car(c,'bob')+'</button>';}).join('')+'</div>';
-  fit();if(intro)sayTask("Let's count the cars! Tap each car.",'count_how');else sayTask('More cars! Can you count them?','count_go');
+  fit();if(intro)sayTask("Let's count the cars! Tap each car, and we'll count together.",'count_how');else sayTask("More cars! Let's count them.",'count_go');
+  resetHint();
 }
 function tapCount(b){
   if(busy)return;
   if(b.classList.contains('done')){honkCar(b);tapSay();return;}
   counted++;b.classList.add('done');b.querySelector('.badge').textContent=counted;sfx.pop(counted);b.classList.remove('bob');anim(b,'hop');
-  setPrompt('<b class="num">'+counted+'</b>');say(cap(NUM[counted]),'num'+counted);
+  setPrompt('<b class="num">'+counted+'</b>');say(cap(NUM[counted])+'!','num'+counted);
+  if(countTeach&&counted===1&&cn>1)say('Good! Now tap the next car.','count_next',true);
+  countTeach=false;
   if(counted===cn){busy=true;later(function(){
     var t=cn===1?'One car!':cap(NUM[cn])+' cars!';setPrompt('<b class="num">'+cn+'</b>',t);say(t,'cars'+cn);praise();win();
     S.countWins++;if(S.countWins%2===0&&S.countHi<10)S.countHi++;save();
@@ -394,14 +434,15 @@ function startColors(intro){
   do{t=pool[rnd(0,pool.length-1)];}while(target&&t.n===target.n);target=t;
   var opts=shuffle([t].concat(shuffle(pool.filter(function(c){return c.n!==t.n;})).slice(0,k-1)));
   layer.innerHTML=prompt('<span class="blob" style="background:'+t.c+'"></span>','Find the '+t.n+' car!')+'<div class="lot" id="lot" data-bh="0">'+opts.map(function(o){return '<button class="spot" data-c="'+o.n+'" aria-label="'+o.n+' car">'+car(o.c,'bob')+'</button>';}).join('')+'</div>';
-  fit();startSay(intro,'colors_how','Find the car I ask for. Listen, then tap the right color!','findc_'+t.n,'Can you find the '+t.n+' car?');
+  fit();startSay(intro,'colors_how',"Let's find colors! Listen to the color I say, then tap that car.",'findc_'+t.n,'Can you find the '+t.n+' car?');
+  resetHint();
 }
 function tapColor(b){
   if(busy)return;var c=b.getAttribute('data-c');
-  if(c===target.n){busy=true;honkCar(b);b.classList.add('cheer');say(cap(c)+'! You found the '+c+' car!','foundc_'+c);praise();win(b);
+  if(c===target.n){busy=true;clearHand();honkCar(b);b.classList.add('cheer');say(cap(c)+'! You found the '+c+' car!','foundc_'+c);praise();win(b);
     S.colorWins++;if(S.colorWins%5===0&&S.colorLvl<2)S.colorLvl++;save();
     later(function(){driveOff([b]);},700);later(startColors,2800);}
-  else{sfx.boing();anim(b,'wig');say('Oops! Try again.','try_again');if(taskPrompt)say(taskPrompt.t,taskPrompt.k,true);}
+  else{sfx.boing();anim(b,'wig');tryAgain();if(taskPrompt)say(taskPrompt.t,taskPrompt.k,true);}
 }
 
 /* ABC */
@@ -414,45 +455,79 @@ function startAbc(intro){
     '<div class="signs" id="signs">'+opts.map(function(o){return '<button class="sign" data-l="'+o+'" aria-label="Letter '+o+'"><span class="face">'+o+'</span><span class="post"></span></button>';}).join('')+'</div>'+
     '<div class="mcar" id="mcar">'+car(S.paint,'bob')+'</div>';
   fit();var st=$('strip'),ch=st.children[S.abc];st.scrollLeft=ch.offsetLeft-st.clientWidth/2;
-  startSay(intro,'abc_how','Find the letter on the sign! Listen, then tap it.','findl_'+letter,'Find the letter '+letter+'!');
+  startSay(intro,'abc_how',"Let's find letters! Listen for the letter, then tap the sign that has it.",'findl_'+letter,'Find the letter '+letter+'!');
+  resetHint();
 }
 function tapSign(b){
   if(busy)return;var l=b.getAttribute('data-l');
-  if(l!==letter){sfx.boing();anim(b,'wig');say('Oops! Try again.','try_again');if(taskPrompt)say(taskPrompt.t,taskPrompt.k,true);return;}
-  busy=true;b.classList.add('ok');anim(b,'hop');
+  if(l!==letter){sfx.boing();anim(b,'wig');tryAgain();if(taskPrompt)say(taskPrompt.t,taskPrompt.k,true);return;}
+  busy=true;clearHand();b.classList.add('ok');anim(b,'hop');
   var m=$('mcar'),sr=b.getBoundingClientRect(),mr=m.getBoundingClientRect(),dx=Math.round(sr.left+sr.width/2-(mr.left+mr.width/2));
   m.classList.remove('bob');m.style.transform='translateX('+dx+'px)';sfx.vroom();
-  var shown=l==='X'?'X is in fox!':l+' is for '+WORD[l];
+  var shown=l==='X'?'X is in fox!':l+' is for '+WORD[l]+'!';
   setPrompt('<b class="big">'+l+'</b>',shown);
   later(function(){
-    sfx.honk();win(b);
-    say((l==='X'?'Letter X! Fox has an X.':'Letter '+l+'! '+cap(WORD[l])+' starts with '+l+'.'),'letterl_'+l);praise();
+    sfx.honk();win(b);say(shown,'letterl_'+l);praise();
     S.abc++;
-    if(S.abc>=26){S.abc=0;save();later(function(){setPrompt('<b class="big">A-Z</b>','You did the whole alphabet!');say('Hooray! You did the whole alphabet! You are amazing!','abc_done');burst($('prompt'),null,70);sfx.yay();},2200);later(startAbc,6200);}
+    if(S.abc>=26){S.abc=0;save();later(function(){setPrompt('<b class="big">A-Z</b>','You did the whole alphabet!');say("Hooray! You did the whole alphabet! You're amazing!",'abc_done');burst($('prompt'),null,70);sfx.yay();},2200);later(startAbc,6200);}
     else{save();later(startAbc,3500);}
   },1150);
 }
 
+/* FLIP & FIND every car hides a letter or a number underneath; tap a car to flip it upside down
+   and peek. Wrong cars stay flipped and say what they hide, so every try teaches a name. */
+var fTarget='',fLast='';
+function isDigit(s){return /^\d+$/.test(s);}
+function sayIs(s,queue){if(isDigit(s))say("That's the number "+NUM[+s]+'!','isn_'+s,queue);else say("That's the letter "+s+'!','isl_'+s,queue);}
+function startFlip(intro){
+  gen++;mode='flip';busy=false;header('Flip & find');
+  var lv=Math.min(S.flipLvl,3),k=[3,4,5,6][lv],num=S.flipWins%2===1;
+  var pool=num?['1','2','3','4','5','6','7','8','9','10'].slice(0,[5,7,10,10][lv]):LET.slice(0,[6,12,26,26][lv]),t;
+  do{t=pick(pool);}while(t===fLast&&pool.length>1);fLast=fTarget=t;
+  var opts=shuffle([t].concat(shuffle(pool.filter(function(x){return x!==t;})).slice(0,k-1))),cols=shuffle(COLORS.slice(0,7));
+  var tt=(num?'Find the number '+NUM[+t]:'Find the letter '+t)+'!';
+  layer.innerHTML=prompt('<b class="big">'+t+'</b>',(num?'Find the number ':'Find the letter ')+t+'!')+'<div class="lot" id="lot" data-bh="0">'+
+    opts.map(function(o,i){return '<button class="spot flip" data-s="'+o+'" aria-label="Car with a surprise underneath"><span class="flp">'+car(cols[i%cols.length].c,'bob')+'<span class="sym">'+o+'</span></span></button>';}).join('')+'</div>';
+  fit();startSay(intro,'flip_how',"Let's play Flip and Find! Every car is hiding a letter or a number underneath. Tap a car to flip it over and peek!",num?'findn_'+t:'findl_'+t,tt);
+  resetHint();
+}
+function tapFlip(b){
+  if(busy)return;var s=b.getAttribute('data-s');
+  if(b.classList.contains('up')){anim(b,'wig');sayIs(s);return;}
+  b.classList.add('up');anim(b,'hop');sfx.flip();clearHand();
+  if(s===fTarget){busy=true;
+    later(function(){win(b);sayIs(s);var i=rnd(0,1);say(['You found it!',"That's the one!"][i],'flipyes'+i,true);setPrompt('<b class="big">'+s+'</b>','You found '+s+'!');},500);
+    S.flipWins++;if(S.flipWins%3===0&&S.flipLvl<3)S.flipLvl++;save();
+    later(function(){qsa('.spot.flip').forEach(function(x){if(!hasCls(x,'up')){x.classList.add('up');}});sfx.flip();},1900);
+    later(startFlip,4800);
+  }else{
+    later(function(){sfx.boing();sayIs(s);var i=rnd(0,1);say(['Keep looking!',"Let's try another car!"][i],'keep'+i,true);setPrompt(null,"That's "+s+'. Keep looking!');},500);
+  }
+}
+
 /* PAINT */
+var painted=false;
 function startPaint(intro){
-  gen++;mode='paint';busy=false;header('Paint shop');
+  gen++;mode='paint';busy=false;header('Paint shop');painted=false;
   var cur=COLORS.filter(function(c){return c.c===S.paint;})[0]||COLORS[0];
   layer.innerHTML=prompt('<span class="blob" style="background:'+cur.c+'" id="pb"></span>','Pick a paint!')+
     '<div class="pots" id="pots">'+COLORS.map(function(c){return '<button class="pot'+(c.c===S.paint?' on':'')+'" data-p="'+c.n+'" style="background:'+c.c+'" aria-label="'+c.n+' paint"></button>';}).join('')+'</div>'+
     '<div class="bigw"><button class="bigcar" id="bigcar" data-act="drive" aria-label="Drive the car">'+car(S.paint,'bob')+'</button></div>';
-  fit();sayTask('Pick a color to paint your car! Then tap the car to make it drive.','paint_how');
+  fit();sayTask("Let's paint your car! Tap a paint color. Then tap your car to drive it!",'paint_how');
+  resetHint();
 }
 function paintIt(b){
   var c=COLORS.filter(function(x){return x.n===b.getAttribute('data-p');})[0];if(!c)return;
   S.paint=c.c;save();qsa('.pot').forEach(function(p){p.classList.toggle('on',p===b);});
   var bc=$('bigcar');recolor(bc,c.c);anim(bc,'hop');
-  setPrompt('<span class="blob" style="background:'+c.c+'"></span>','A '+c.n+' car!');sfx.splash();burst(bc,[c.c,'#ffffff'],22);say('A '+c.n+' car!','paintc_'+c.n);
+  setPrompt('<span class="blob" style="background:'+c.c+'"></span>','A '+c.n+' car!');sfx.splash();burst(bc,[c.c,'#ffffff'],22);say('Ooh, a '+c.n+' car!','paintc_'+c.n);
+  if(!painted){painted=true;say('Now tap your car to make it drive!','paint_next',true);}
 }
 function driveBig(b){
-  if(busy)return;busy=true;sfx.vroom();tapSay();b.classList.remove('hop','bob');b.classList.add('go');
+  if(busy)return;busy=true;clearHand();sfx.vroom();tapSay();b.classList.remove('hop','bob');b.classList.add('go');
   later(function(){b.style.transition='none';b.classList.remove('go');b.style.transform='translateX(-130vw)';void b.offsetWidth;
     b.style.transition='';b.classList.add('go');b.style.transform='translateX(0)';
-    later(function(){b.classList.remove('go');b.style.transform='';b.classList.add('bob');busy=false;sfx.honk();},1050);},1300);
+    later(function(){b.classList.remove('go');b.style.transform='';b.classList.add('bob');busy=false;sfx.honk();resetHint();},1050);},1300);
 }
 
 /* BEEP! free play: tap a car, it beeps and drives off, a new one rolls in */
@@ -462,7 +537,8 @@ function startBeep(intro){
   layer.innerHTML=prompt(car('#ff8a1f'),'Tap a car to make it go!')+
     '<div class="freelane" id="freelane" style="top:96px;bottom:30%">'+beepCarHtml()+beepCarHtml()+beepCarHtml()+'</div>'+
     '<div class="freelane" style="bottom:7%;top:auto">'+beepCarHtml()+beepCarHtml()+'</div>';
-  fit();sayTask('Tap any car to make it beep and drive away!','beep_how');
+  fit();sayTask('Beep beep! Tap any car to make it honk and drive away!','beep_how');
+  resetHint();
 }
 function tapBeep(b){
   if(b.getAttribute('data-busy'))return;
@@ -475,7 +551,7 @@ function tapBeep(b){
   },700);
 }
 
-var MODES={count:startCount,colors:startColors,abc:startAbc,paint:startPaint,beep:startBeep};
+var MODES={count:startCount,colors:startColors,abc:startAbc,flip:startFlip,paint:startPaint,beep:startBeep};
 function setMute(){$('muteb').innerHTML=S.muted?MUTE:SPK;}
 /* FULLSCREEN asked for only from a tap, only where the browser offers it. If it is missing, refused
    or left (Back, swipe), the game carries on exactly where it was; only the layout is refitted. */
@@ -519,13 +595,14 @@ document.addEventListener('click',function(e){
     if(go){welcomed=true;return MODES[go](true);}
     if(act==='home')return home();
     if(act==='again'){if(taskPrompt)say(taskPrompt.t,taskPrompt.k);else if(lastSay)say(lastSay.t,lastSay.k);return;}
-    if(act==='mute'){S.muted=!S.muted;if(S.muted){stopAudio();try{if(window.AndroidTTS)window.AndroidTTS.stop();if(window.speechSynthesis)speechSynthesis.cancel();}catch(er){}}else{say('Sound is on! Let\'s play!','sound_on');}setMute();save();return;}
+    if(act==='mute'){S.muted=!S.muted;if(S.muted){stopAudio();try{if(window.AndroidTTS)window.AndroidTTS.stop();if(window.speechSynthesis)speechSynthesis.cancel();}catch(er){}}else{say('Yay! The sound is on!','sound_on');}setMute();save();return;}
     if(act==='fsplay')return enterFs();
     if(act==='fs')return fsEl()?exitFs():enterFs();
     if(mode==='count'&&t.classList.contains('spot'))return tapCount(t);
     if(mode==='colors'&&t.classList.contains('spot'))return tapColor(t);
     if(mode==='abc'&&t.classList.contains('sign'))return tapSign(t);
     if(mode==='beep'&&t.classList.contains('fcar'))return tapBeep(t);
+    if(mode==='flip'&&t.classList.contains('spot'))return tapFlip(t);
     if(mode==='paint'){if(t.classList.contains('pot'))return paintIt(t);if(act==='drive')return driveBig(t);}
   }
 });
@@ -573,7 +650,8 @@ DOC.addEventListener('dragstart',function(e){e.preventDefault();},false);
 var drag=null;
 function pressAt(x,y,target,id){
   sparkAt(x,y);drag={id:id,x:x,y:y};
-  if(!welcomed&&mode==='home'&&!upTo(target,isGo)){welcomed=true;say('Welcome to Vroom Town! Pick a game to play.','welcome');}
+  if(!welcomed&&mode==='home'&&!upTo(target,isGo)){welcomed=true;say('Hi, friend! Welcome to Vroom Town! Tap a game to start playing.','welcome');}
+  welcomed=welcomed||!!upTo(target,isGo);hintN=0;clearHand();armHint();
 }
 function dragTo(x,y,id){if(!drag||drag.id!==id)return;var dx=x-drag.x,dy=y-drag.y;if(dx*dx+dy*dy<26*26)return;drag.x=x;drag.y=y;sparkAt(x,y,true);}
 function release(){drag=null;}
